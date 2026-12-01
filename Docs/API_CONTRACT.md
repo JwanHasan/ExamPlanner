@@ -1,6 +1,7 @@
 # Exam Planner API Contract
  
-**Version:** 1.0  
+**Version:** 1.1  
+**Changes in 1.1:** exams implemented with extra fields (section 9), rooms and free rooms (section 31), campuses (section 32), adding and removing exam sessions (13.5 and 15.2), start and end times, group label and row version on sessions, and optional fields on schedules and sessions. Nothing from 1.0 was renamed or removed.  
 **Status:** Draft / team-review baseline  
 **API base path:** `/api/v1`  
 **Primary transport:** HTTPS  
@@ -461,6 +462,33 @@ Returns exams available for planning.
 ]
 ```
 
+### Current implementation (1.1)
+
+The list has one entry for every imported planning element (`Planlægningselement`): everything that can be planned. The exam itself is an `AssessmentEvent`, which the import does not make; a planning element gets its exam the first time it is planned (13.5). Until then `id` is `null`, and 9.2 cannot find it yet. Since 1.1 every entry also has these fields:
+
+```json
+{
+  "planningElementId": "6f1c2a8e-0d4b-4b5e-9a57-2c6b1f0e9d11",
+  "nickname": "IT-ADS1-A25",
+  "name": "Algoritmer og datastrukturer",
+  "courseId": 5,
+  "courseCode": "ADS1",
+  "courseName": "Algoritmer og datastrukturer",
+  "campusId": 2,
+  "startDate": "2026-09-01",
+  "endDate": "2027-01-31"
+}
+```
+
+- `planningElementId` is what 13.5 and 15.1 use to plan the exam.
+- `nickname` is the planning element's Kaldenavn, and `classes` are the classes with that class code.
+- `city` is the name of the planning element's campus, and `city` in the query matches it without regard to case.
+- `examFormat` lists the forms ticked in the planning element (`Written`, `Oral`, `Written and oral`, `Project`, `Practical`).
+- `priority` is the course's priority tier and `remarks` is the exam's note (empty until the exam exists).
+- `prerequisites`, `duration` and `planningResponsible` are empty strings, because the database does not store them yet.
+
+Sorted by `nickname`.
+
 ---
 
 ## 9.2 Get one exam
@@ -843,6 +871,17 @@ The scheduling engine should take the project's core rules into account, includi
 
 Not every rule needs to be implemented in the first sprint, but the frontend contract should not require direct access to the algorithm.
 
+### Current implementation (1.1)
+
+The backend does not place exams automatically yet. It creates the schedule with the given exam days and no sessions (`sessions` and `unplacedExams` are empty), and the planners add exams with 13.5. `type` defaults to `Ordinary` and `usable` to `true`, and a date may only be listed once.
+
+### Errors
+
+| Status | Code | Meaning |
+|---|---|---|
+| `400` | `INVALID_REQUEST` | No name, an exam day without a date, an unknown type or a date listed twice |
+| `403` | `FORBIDDEN` | The user is not an Admin |
+
 ---
 
 ## 13.2 List schedules
@@ -864,6 +903,8 @@ Not every rule needs to be implemented in the first sprint, but the frontend con
 ]
 ```
 
+Since 1.1 every schedule also has `firstDay` and `lastDay`: its first and last exam day (`null` when it has none). The frontend uses them to find the schedule of a month. `version` is `1` until version history is stored.
+
 ---
 
 ## 13.3 Get current schedule
@@ -883,6 +924,8 @@ Returns a full schedule object.
 | Status | Code |
 |---|---|
 | `404` | `NO_CURRENT_SCHEDULE` |
+
+The current schedule is the most recently created one.
 
 ---
 
@@ -913,6 +956,87 @@ Returns a full schedule object.
   "unplacedExams": []
 }
 ```
+
+### Errors
+
+| Status | Code |
+|---|---|
+| `404` | `SCHEDULE_NOT_FOUND` |
+
+---
+
+## 13.5 Add an exam session (since 1.1)
+
+### `POST /api/v1/schedules/{scheduleId}/sessions`
+
+Plans the exam of a planning element (section 9) on a day, at a time, in a room.
+
+**Authentication required:** Yes  
+**Required role:** Admin
+
+### Request body
+
+```json
+{
+  "planningElementId": "6f1c2a8e-0d4b-4b5e-9a57-2c6b1f0e9d11",
+  "examDate": "2027-01-14",
+  "startTime": "09:00:00",
+  "endTime": "12:00:00",
+  "roomId": 3,
+  "groupLabel": "Group A"
+}
+```
+
+`groupLabel` is optional; the other fields are required.
+
+### `201 Created`
+
+```json
+{
+  "id": 31,
+  "examId": 42,
+  "planningElementId": "6f1c2a8e-0d4b-4b5e-9a57-2c6b1f0e9d11",
+  "examDate": "2027-01-14",
+  "sessionType": "Ordinary",
+  "locked": false,
+  "note": "",
+  "startTime": "09:00:00",
+  "endTime": "12:00:00",
+  "groupLabel": "Group A",
+  "rowVersion": "9b2f4c0e7a1d4e33b8c5f6a7d8e9f012",
+  "nickname": "IT-ADS1-A25",
+  "courseId": 5,
+  "courseCode": "ADS1",
+  "courseName": "Algoritmer og datastrukturer",
+  "roomId": 3,
+  "roomName": "C05.16",
+  "campusId": 2,
+  "campus": "Horsens"
+}
+```
+
+### Notes
+
+- If the planning element has no exam yet, the backend makes it (an `AssessmentEvent` with one required exam day). Every later session of the element uses the same `examId`.
+- Times use the `HH:mm:ss` format (3.4), and `endTime` must be after `startTime`.
+- The date must be a weekday and one of the schedule's usable exam days.
+- A day can have several sessions, and an exam can have several sessions (for example one per group).
+- The session takes place at the campus of its room (`campusId` and `campus`).
+- A room can be given to two sessions at the same time; the frontend warns about it, but the backend does not refuse it (conflict checks, section 14, are not implemented yet).
+- `rowVersion` changes every time the session is saved. Send it back with 15.1.
+- Sessions are sorted by date, then start time.
+
+### Errors
+
+| Status | Code | Meaning |
+|---|---|---|
+| `400` | `INVALID_REQUEST` | A required field is missing, or the exam does not end after it starts |
+| `403` | `FORBIDDEN` | The user is not an Admin |
+| `404` | `SCHEDULE_NOT_FOUND` | The schedule does not exist |
+| `404` | `PLANNING_ELEMENT_NOT_FOUND` | The planning element does not exist |
+| `404` | `ROOM_NOT_FOUND` | The room does not exist |
+| `409` | `SCHEDULE_APPROVED` | The schedule is approved and can no longer be changed |
+| `422` | `NOT_AN_EXAM_DAY` | The date is a weekend or not an exam day of this schedule |
 
 ---
 
@@ -983,6 +1107,10 @@ Changes an existing exam session, most commonly its date.
 }
 ```
 
+Since 1.1 the body may also contain `planningElementId`, `startTime`, `endTime`, `roomId`, `groupLabel` and `rowVersion`. Send only the fields that change, plus `rowVersion`; at least one field other than `rowVersion` is required. The response contains the same session fields as 13.5.
+
+`rowVersion` is the value from the last time the session was read. When it is sent and someone else has saved the session since, nothing is changed and the answer is `409 SESSION_CHANGED`; reload the schedule and try again. Without `rowVersion` the change is always saved.
+
 ### `200 OK`
 
 ```json
@@ -1012,6 +1140,41 @@ Changes an existing exam session, most commonly its date.
 ### Notification side effect
 
 If automatic schedule-update emails are enabled, a successful schedule modification may trigger the backend notification mechanism. The frontend does not need to call an email endpoint directly.
+
+### Errors (since 1.1)
+
+| Status | Code | Meaning |
+|---|---|---|
+| `400` | `INVALID_REQUEST` | Nothing to change, or the exam does not end after it starts |
+| `403` | `FORBIDDEN` | The user is not an Admin |
+| `404` | `SCHEDULE_NOT_FOUND`, `SESSION_NOT_FOUND`, `PLANNING_ELEMENT_NOT_FOUND`, `ROOM_NOT_FOUND` | Something referred to does not exist |
+| `409` | `SCHEDULE_APPROVED` | The schedule is approved and can no longer be changed |
+| `409` | `SESSION_CHANGED` | Someone else saved the session after `rowVersion` was read |
+| `422` | `NOT_AN_EXAM_DAY` | As in 13.5 |
+
+Conflict checks (`STUDENT_OVERLAP` and similar) are not implemented yet.
+
+---
+
+## 15.2 Remove an exam session (since 1.1)
+
+### `DELETE /api/v1/schedules/{scheduleId}/sessions/{sessionId}`
+
+**Authentication required:** Yes  
+**Required role:** Admin
+
+### `204 No Content`
+
+The exam itself (`examId`) is kept, so it can be planned again.
+
+### Errors
+
+| Status | Code |
+|---|---|
+| `403` | `FORBIDDEN` |
+| `404` | `SCHEDULE_NOT_FOUND` |
+| `404` | `SESSION_NOT_FOUND` |
+| `409` | `SCHEDULE_APPROVED` |
 
 ---
 
@@ -1413,6 +1576,8 @@ These are shared shapes that frontend and backend should agree on. They may be i
 }
 ```
 
+Since 1.1 a session also contains `planningElementId`, `startTime`, `endTime`, `groupLabel`, `rowVersion`, `nickname`, `courseId`, `courseCode`, `courseName`, `roomId`, `roomName`, `campusId` and `campus` (see 13.5).
+
 ## 24.5 `StudentExamAssignment`
 
 ```json
@@ -1448,6 +1613,8 @@ These are shared shapes that frontend and backend should agree on. They may be i
 }
 ```
 
+Since 1.1 also `firstDay` and `lastDay` (dates or `null`, see 13.2).
+
 ## 24.8 `Conflict`
 
 ```json
@@ -1456,6 +1623,28 @@ These are shared shapes that frontend and backend should agree on. They may be i
   "date": "2027-01-14",
   "examIds": [42, 67],
   "affectedCount": 2
+}
+```
+
+## 24.9 `Room` (since 1.1)
+
+```json
+{
+  "id": 3,
+  "name": "C05.16",
+  "capacity": 40,
+  "campusId": 2,
+  "campus": "Horsens"
+}
+```
+
+## 24.10 `Campus` (since 1.1)
+
+```json
+{
+  "id": 2,
+  "name": "Horsens",
+  "isVirtual": false
 }
 ```
 
@@ -1492,7 +1681,7 @@ The following should not be silently invented during implementation. The team/PO
 | Teacher login/authentication | Use cases/backlog reference Teacher access, but exact login model is not final |
 | Student login | Project notes mention possible viewing, but current formal login use case is Admin-focused |
 | Weekly maximum of 3 exams | Rule exists in approval use case; exact scope needs clarification |
-| Room planning | Mentioned in project notes but not yet specified by current use cases/API requirements |
+| Room planning | Since 1.1 rooms can be added and chosen per exam session (section 31), with a start and end time. Capacity checks and room clashes are not specified yet |
 | Teacher messaging | Backlog mentions send/receive/flags; exact workflow/endpoints need clarification |
 | Email provider | Requirement exists; provider/protocol not selected |
 | Constraint enum values | Must-respect vs nice-to-have terminology needs final agreement |
@@ -1568,4 +1757,121 @@ Automatic email notifications are handled by the backend when the configured sch
 
 ---
 
-## End of API Contract Version 1.0
+# 31. Rooms (since 1.1)
+
+## 31.1 Get rooms
+
+### `GET /api/v1/rooms`
+
+**Authentication required:** Yes
+
+### `200 OK`
+
+```json
+[
+  {
+    "id": 3,
+    "name": "C05.16",
+    "capacity": 40,
+    "campusId": 2,
+    "campus": "Horsens"
+  }
+]
+```
+
+Sorted by campus, then name. `campus` is the name of the campus (section 32).
+
+---
+
+## 31.2 Add a room
+
+### `POST /api/v1/rooms`
+
+**Authentication required:** Yes  
+**Required role:** Admin
+
+### Request body
+
+```json
+{
+  "name": "C05.16",
+  "capacity": 40,
+  "campusId": 2
+}
+```
+
+All fields are required; `capacity` is at least 1, and `campusId` is a campus from 32.1.
+
+### `201 Created`
+
+Returns the new `Room` (24.9).
+
+### Errors
+
+| Status | Code | Meaning |
+|---|---|---|
+| `400` | `INVALID_REQUEST` | A field is missing, or the capacity is below 1 |
+| `403` | `FORBIDDEN` | The user is not an Admin |
+| `404` | `CAMPUS_NOT_FOUND` | The campus does not exist |
+| `409` | `ROOM_EXISTS` | A room with the same name already exists at that campus |
+
+---
+
+## 31.3 Get free rooms
+
+### `GET /api/v1/rooms/available`
+
+The rooms for the "Find available rooms" page.
+
+**Authentication required:** Yes
+
+### Optional query parameters
+
+| Parameter | Type | Meaning |
+|---|---|---|
+| `date` | date | Leaves out every room that has an exam session on that day (in any schedule) |
+| `campus` | string | Only rooms at this campus (its name, without regard to case) |
+| `search` | string | Room name or campus name contains this text |
+
+### `200 OK`
+
+```json
+[
+  {
+    "id": 3,
+    "name": "C05.16",
+    "campus": "Horsens",
+    "capacity": 40
+  }
+]
+```
+
+Sorted by campus, then name. Without `date` every room is listed.
+
+---
+
+# 32. Campuses (since 1.1)
+
+## 32.1 Get campuses
+
+### `GET /api/v1/campuses`
+
+**Authentication required:** Yes
+
+### `200 OK`
+
+```json
+[
+  {
+    "id": 2,
+    "name": "Horsens",
+    "isVirtual": false
+  }
+]
+```
+
+Sorted by name. The import makes the campuses from the end of `Aktivitetsudbud` (for example `..., Campus Horsens`), so there are none before the first import. `isVirtual` is always `false` for now; an online offering (`Campus Horsens (online)`) belongs to the campus `Horsens`.
+
+---
+
+## End of API Contract Version 1.1

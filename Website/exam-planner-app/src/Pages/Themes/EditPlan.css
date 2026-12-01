@@ -87,13 +87,42 @@
   background: var(--via-green);
 }
 
-.cal-legend li.re-exam::before {
-  background: #8a5a12;
-}
-
 .cal-legend li.weekend::before {
   border: 1px solid var(--via-line);
   background: repeating-linear-gradient(135deg, #f6f7f8 0 3px, #e3e6e8 3px 6px);
+}
+
+/* ---------- Plan ---------- */
+
+.cal-plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  color: var(--via-heading);
+}
+
+.cal-plan strong {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.cal-plan-empty {
+  color: var(--via-muted);
+}
+
+.cal-badge {
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: #e3e6e8;
+  color: var(--via-heading);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cal-badge.approved {
+  background: #e7f2e9;
+  color: var(--via-green-dark);
 }
 
 /* ---------- Grid ---------- */
@@ -198,8 +227,9 @@ button.cal-day:hover {
   text-overflow: ellipsis;
 }
 
-.cal-exam.re-exam {
-  background: #8a5a12;
+.cal-exam-time {
+  font-weight: 400;
+  opacity: 0.85;
 }
 
 .cal-more {
@@ -323,10 +353,6 @@ button.cal-day:hover {
   background: #fafbfb;
 }
 
-.cal-day-list li.re-exam {
-  border-left-color: #8a5a12;
-}
-
 .cal-day-list li.editing {
   background: #e7f2e9;
 }
@@ -343,23 +369,9 @@ button.cal-day:hover {
 
 .cal-exam-text span {
   display: block;
-  overflow: hidden;
   font-size: 14px;
   color: var(--via-muted);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.cal-exam-text .cal-tag {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 0 6px;
-  border-radius: 2px;
-  background: #fbf3e4;
-  color: #8a5a12;
-  font-size: 12px;
-  font-weight: 600;
-  vertical-align: 1px;
+  overflow-wrap: anywhere;
 }
 
 .cal-remove {
@@ -434,6 +446,59 @@ button.cal-day:hover {
   font-size: 15px;
 }
 
+.cal-optional {
+  font-style: normal;
+  font-weight: 400;
+  color: var(--via-muted);
+}
+
+.cal-exam-facts {
+  margin-top: -6px;
+  font-size: 14px;
+  color: var(--via-muted);
+}
+
+.cal-warning {
+  padding: 8px 12px;
+  border-left: 4px solid #c9a227;
+  background: #fbf6e6;
+  color: var(--via-heading);
+  font-size: 14px;
+}
+
+.cal-readonly {
+  padding: 10px 14px;
+  border-left: 4px solid var(--via-grey);
+  background: #f6f7f8;
+  color: var(--via-heading);
+}
+
+.cal-plan-form {
+  padding-top: 0;
+  border-top: none;
+}
+
+.cal-plan-form .via-button {
+  align-self: flex-start;
+}
+
+/* ---------- New room ---------- */
+
+.cal-room-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--via-line);
+  background: #f6f7f8;
+}
+
+.cal-room-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .cal-form-actions {
   display: flex;
   justify-content: space-between;
@@ -445,7 +510,7 @@ button.cal-day:hover {
 
 @media (max-width: 1100px) {
   .cal-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .cal-panel {
@@ -490,6 +555,10 @@ button.cal-day:hover {
 
   .cal-more {
     font-size: 10px;
+  }
+
+  .cal-exam-time {
+    display: none;
   }
 
   .cal-panel {
