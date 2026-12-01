@@ -53,6 +53,7 @@ builder.Services.AddScoped<ITeacherConstraintRepo, TeacherConstraintRepo>();
 builder.Services.AddScoped<ITeacherRepo, TeacherRepo>();
 builder.Services.AddScoped<IUserRepo, UserRepo>();
 builder.Services.AddScoped<ICourseTeacherRepo, CourseTeacherRepo>();
+builder.Services.AddScoped<ICampusRepo, CampusRepo>();
 
 
 
@@ -62,6 +63,8 @@ builder.Services.AddScoped<IStudentRegistrationParser, StudentRegistrationParser
 builder.Services.AddScoped<PlanningElementImporter>();
 builder.Services.AddScoped<StudentRegistrationImporter>();
 builder.Services.AddScoped<IImportService, ImportService>();
+builder.Services.AddScoped<IScheduleService, ScheduleService>();
+builder.Services.AddScoped<IExamService, ExamService>();
 
 // Authentication: JWT in the "Authorization: Bearer" header (API_CONTRACT.md 3.2) 
 var jwt = builder.Configuration.GetSection(JwtSettings.Section).Get<JwtSettings>() ?? new JwtSettings();

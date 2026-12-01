@@ -1,33 +1,118 @@
-import { useState } from "react";
-import type { PlannedExam } from "./calendarTypes";
-import { EXAM_MONTHS, nthWeekday, upcomingExamMonth } from "./calendarUtils";
+import { useEffect, useState } from "react";
+import { addSession, createSchedule, deleteSession, getSchedule, getSchedules, isSessionChanged, updateSession } from "./scheduleApi";
+import type { ExamInput, PlannedExam, Schedule, ScheduleSummary } from "./calendarTypes";
+import { sortExams, toApiTime, toExam, toIsoDate, weekdaysOf } from "./calendarUtils";
+import { getErrorMessage } from "../../errorHandler.ts";
 
-const placeholderExams = (): PlannedExam[] => {
-    const { year, position } = upcomingExamMonth(new Date());
-    const month = EXAM_MONTHS[position].index;
-    const exam = (id: string, weekday: number, courseCode: string): PlannedExam => ({
-        id,
-        date: nthWeekday(year, month, weekday),
-        courseId: null,
-        courseCode,
-        courseName: "",
-        duration: null,
-        room: "",
-        reExam: false
-    });
+export const useExamPlan = (year: number, month: number) => {
+    const [summaries, setSummaries] = useState<ScheduleSummary[] | null>(null);
+    const [plans, setPlans] = useState<Record<number, Schedule>>({});
+    const [error, setError] = useState<string | null>(null);
 
-    return [exam("placeholder-1", 3, "WEB1"), exam("placeholder-2", 7, "DNP1"), exam("placeholder-3", 7, "PRO1"), exam("placeholder-4", 10, "PRO3")];
-};
+    useEffect(() => {
+        let cancelled = false;
+        getSchedules()
+            .then(result => {
+                if (!cancelled) setSummaries(result);
+            })
+            .catch(err => {
+                if (!cancelled) setError(getErrorMessage(err));
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
-export const useExamPlan = () => {
-    const [exams, setExams] = useState<PlannedExam[]>(placeholderExams);
+    const monthPrefix = toIsoDate(year, month, 1).slice(0, 7);
+    const summary = (summaries ?? [])
+        .filter(item => item.firstDay?.startsWith(monthPrefix))
+        .sort((a, b) => b.id - a.id)[0] ?? null;
+    const summaryId = summary?.id ?? null;
+    const plan = summaryId !== null ? plans[summaryId] ?? null : null;
 
-    const saveExam = (exam: PlannedExam) =>
-        setExams(list => (list.some(item => item.id === exam.id)
-            ? list.map(item => (item.id === exam.id ? exam : item))
-            : [...list, exam]));
+    useEffect(() => {
+        if (summaryId === null || plans[summaryId]) return;
+        let cancelled = false;
+        getSchedule(summaryId)
+            .then(result => {
+                if (!cancelled) setPlans(current => ({ ...current, [result.id]: result }));
+            })
+            .catch(err => {
+                if (!cancelled) setError(getErrorMessage(err));
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [summaryId, plans]);
 
-    const removeExam = (id: string) => setExams(list => list.filter(item => item.id !== id));
+    const changePlan = (id: number, change: (current: Schedule) => Schedule) =>
+        setPlans(current => (current[id] ? { ...current, [id]: change(current[id]) } : current));
 
-    return { exams, saveExam, removeExam };
+    const createPlan = async (name: string) => {
+        const created = await createSchedule({
+            name,
+            examDays: weekdaysOf(year, month).map(date => ({ date, type: "Ordinary", usable: true }))
+        });
+        const createdSummary: ScheduleSummary = {
+            id: created.id,
+            name: created.name,
+            approved: created.approved,
+            version: created.version,
+            firstDay: created.firstDay,
+            lastDay: created.lastDay
+        };
+        setPlans(current => ({ ...current, [created.id]: created }));
+        setSummaries(current => [...(current ?? []), createdSummary]);
+    };
+
+    const reloadPlan = async (id: number) => {
+        const fresh = await getSchedule(id);
+        setPlans(current => ({ ...current, [fresh.id]: fresh }));
+    };
+
+    const sendExam = async (planId: number, exam: ExamInput) => {
+        const request = {
+            planningElementId: exam.planningElementId,
+            examDate: exam.date,
+            startTime: toApiTime(exam.startTime),
+            endTime: toApiTime(exam.endTime),
+            roomId: exam.roomId,
+            groupLabel: exam.groupLabel
+        };
+        if (exam.id === undefined) return addSession(planId, request);
+
+        try {
+            return await updateSession(planId, exam.id, { ...request, rowVersion: exam.rowVersion });
+        } catch (error) {
+            if (!isSessionChanged(error)) throw error;
+            await reloadPlan(planId).catch(() => undefined);
+            throw new Error("Someone else changed this exam in the meantime. The plan has been reloaded: check the exam and save again.", { cause: error });
+        }
+    };
+
+    const saveExam = async (exam: ExamInput): Promise<PlannedExam> => {
+        if (!plan) throw new Error("Create the exam plan for this month first.");
+        const session = await sendExam(plan.id, exam);
+        changePlan(plan.id, current => ({
+            ...current,
+            sessions: [...current.sessions.filter(item => item.id !== session.id), session]
+        }));
+        return toExam(session);
+    };
+
+    const removeExam = async (id: number) => {
+        if (!plan) return;
+        await deleteSession(plan.id, id);
+        changePlan(plan.id, current => ({ ...current, sessions: current.sessions.filter(item => item.id !== id) }));
+    };
+
+    return {
+        plan,
+        exams: plan ? sortExams(plan.sessions.map(toExam)) : [],
+        loading: !error && (summaries === null || (summary !== null && plan === null)),
+        error,
+        createPlan,
+        saveExam,
+        removeExam
+    };
 };

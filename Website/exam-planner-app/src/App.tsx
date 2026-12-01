@@ -29,11 +29,7 @@ function App() {
                     
                     <Route path="/rooms" element={<RequireAuth><AvailableRoomsPage /></RequireAuth>}/>
                     
-                    <Route path="/plan" element={<RequireAuth>
-                        <div>
-                            Exam plan goes here
-                        </div>
-                    </RequireAuth>}/>
+                    <Route path="/plan" element={<RequireAuth><EditPlan /></RequireAuth>}/>
 
                     <Route path="*" element={<Navigate to="/" replace/>}/>
                 </Routes>

@@ -2,7 +2,7 @@ openapi: 3.0.3
 
 info:
   title: Exam Planner API
-  version: 1.0.0
+  version: 1.1.0
   description: >
     API contract for the Exam Planner web application.
     The API supports authentication, planning-data import,
@@ -22,6 +22,8 @@ tags:
   - name: Exams
   - name: Lecturers
   - name: Schedules
+  - name: Rooms
+  - name: Campuses
 
 security:
   - bearerAuth: []
@@ -670,6 +672,40 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /schedules/{scheduleId}/sessions:
+    post:
+      tags:
+        - Schedules
+      summary: Add an exam session (since 1.1)
+      operationId: addExamSession
+      parameters:
+        - $ref: "#/components/parameters/ScheduleId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSessionRequest"
+      responses:
+        "201":
+          description: Exam session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExamSession"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
   /schedules/{scheduleId}/sessions/{sessionId}:
     patch:
       tags:
@@ -701,11 +737,36 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          description: New date violates a scheduling rule
+          description: >
+            The schedule is approved (SCHEDULE_APPROVED), someone else saved the session
+            after rowVersion was read (SESSION_CHANGED, since 1.1), or the new date
+            violates a scheduling rule
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
+    delete:
+      tags:
+        - Schedules
+      summary: Remove an exam session (since 1.1)
+      operationId: removeExamSession
+      parameters:
+        - $ref: "#/components/parameters/ScheduleId"
+        - $ref: "#/components/parameters/SessionId"
+      responses:
+        "204":
+          description: Exam session removed
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
 
   /schedules/{scheduleId}/sessions/{sessionId}/lock:
     patch:
@@ -888,6 +949,109 @@ paths:
                 $ref: "#/components/schemas/ApiError"
         "500":
           $ref: "#/components/responses/InternalServerError"
+
+  /rooms:
+    get:
+      tags:
+        - Rooms
+      summary: Get rooms (since 1.1)
+      operationId: getRooms
+      responses:
+        "200":
+          description: All rooms, sorted by campus and name
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Room"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+    post:
+      tags:
+        - Rooms
+      summary: Add a room (since 1.1)
+      operationId: createRoom
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRoomRequest"
+      responses:
+        "201":
+          description: Room created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Room"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /rooms/available:
+    get:
+      tags:
+        - Rooms
+      summary: Get free rooms (since 1.1)
+      operationId: getAvailableRooms
+      parameters:
+        - name: date
+          in: query
+          required: false
+          description: Leaves out every room that has an exam session on that day
+          schema:
+            type: string
+            format: date
+        - name: campus
+          in: query
+          required: false
+          description: Campus name, without regard to case
+          schema:
+            type: string
+        - name: search
+          in: query
+          required: false
+          description: Room name or campus name contains this text
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Rooms sorted by campus and name
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AvailableRoom"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /campuses:
+    get:
+      tags:
+        - Campuses
+      summary: Get campuses (since 1.1)
+      operationId: getCampuses
+      responses:
+        "200":
+          description: All campuses, sorted by name. The import makes them.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Campus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
 components:
 
@@ -1190,6 +1354,10 @@ components:
       properties:
         id:
           type: integer
+          nullable: true
+          description: >
+            Since 1.1 the list has one entry per planning element, and id is null until
+            the element is planned for the first time (its exam is made then).
           example: 42
         gradingScale:
           type: string
@@ -1231,6 +1399,45 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ExamClassReference"
+        planningElementId:
+          type: string
+          format: uuid
+          description: Since 1.1
+          example: 6f1c2a8e-0d4b-4b5e-9a57-2c6b1f0e9d11
+        nickname:
+          type: string
+          description: Since 1.1. The planning element's Kaldenavn
+          example: IT-ADS1-A25
+        name:
+          type: string
+          description: Since 1.1. The planning element's name
+          example: Algoritmer og datastrukturer
+        courseId:
+          type: integer
+          description: Since 1.1
+          example: 5
+        courseCode:
+          type: string
+          description: Since 1.1
+          example: ADS1
+        courseName:
+          type: string
+          description: Since 1.1
+          example: Algoritmer og datastrukturer
+        campusId:
+          type: integer
+          description: Since 1.1
+          example: 2
+        startDate:
+          type: string
+          format: date
+          description: Since 1.1
+          example: "2026-09-01"
+        endDate:
+          type: string
+          format: date
+          description: Since 1.1
+          example: "2027-01-31"
 
     ExamEligibility:
       type: object
@@ -1456,6 +1663,11 @@ components:
         examId:
           type: integer
           example: 42
+        planningElementId:
+          type: string
+          format: uuid
+          description: Since 1.1
+          example: 6f1c2a8e-0d4b-4b5e-9a57-2c6b1f0e9d11
         examDate:
           type: string
           format: date
@@ -1470,6 +1682,54 @@ components:
           type: string
           nullable: true
           example: ""
+        startTime:
+          type: string
+          description: Since 1.1. HH:mm:ss
+          example: "09:00:00"
+        endTime:
+          type: string
+          description: Since 1.1. HH:mm:ss
+          example: "12:00:00"
+        groupLabel:
+          type: string
+          description: Since 1.1. Empty when not given
+          example: Group A
+        rowVersion:
+          type: string
+          description: Since 1.1. Changes every time the session is saved
+          example: 9b2f4c0e7a1d4e33b8c5f6a7d8e9f012
+        nickname:
+          type: string
+          description: Since 1.1. The exam's Kaldenavn
+          example: IT-ADS1-A25
+        courseId:
+          type: integer
+          description: Since 1.1
+          example: 5
+        courseCode:
+          type: string
+          description: Since 1.1
+          example: ADS1
+        courseName:
+          type: string
+          description: Since 1.1
+          example: Algoritmer og datastrukturer
+        roomId:
+          type: integer
+          description: Since 1.1
+          example: 3
+        roomName:
+          type: string
+          description: Since 1.1
+          example: C05.16
+        campusId:
+          type: integer
+          description: Since 1.1. The campus of the room
+          example: 2
+        campus:
+          type: string
+          description: Since 1.1
+          example: Horsens
 
     ScheduleSummary:
       type: object
@@ -1492,6 +1752,18 @@ components:
           type: integer
           minimum: 1
           example: 1
+        firstDay:
+          type: string
+          format: date
+          nullable: true
+          description: First exam day of the schedule (since 1.1)
+          example: "2027-01-04"
+        lastDay:
+          type: string
+          format: date
+          nullable: true
+          description: Last exam day of the schedule (since 1.1)
+          example: "2027-01-29"
 
     Schedule:
       allOf:
@@ -1567,13 +1839,150 @@ components:
 
     RescheduleExamRequest:
       type: object
-      required:
-        - examDate
+      description: >
+        Send only the fields that change, plus rowVersion; at least one field other
+        than rowVersion is required (since 1.1).
       properties:
         examDate:
           type: string
           format: date
           example: "2027-01-18"
+        planningElementId:
+          type: string
+          format: uuid
+          example: 6f1c2a8e-0d4b-4b5e-9a57-2c6b1f0e9d11
+        startTime:
+          type: string
+          example: "13:00:00"
+        endTime:
+          type: string
+          example: "16:00:00"
+        roomId:
+          type: integer
+          example: 3
+        groupLabel:
+          type: string
+          example: Group A
+        rowVersion:
+          type: string
+          description: The rowVersion from the last read. A different current value gives 409 SESSION_CHANGED.
+          example: 9b2f4c0e7a1d4e33b8c5f6a7d8e9f012
+
+    CreateSessionRequest:
+      type: object
+      required:
+        - planningElementId
+        - examDate
+        - startTime
+        - endTime
+        - roomId
+      properties:
+        planningElementId:
+          type: string
+          format: uuid
+          description: From GET /exams. The element's exam is made the first time it is planned.
+          example: 6f1c2a8e-0d4b-4b5e-9a57-2c6b1f0e9d11
+        examDate:
+          type: string
+          format: date
+          example: "2027-01-14"
+        startTime:
+          type: string
+          description: HH:mm:ss
+          example: "09:00:00"
+        endTime:
+          type: string
+          description: HH:mm:ss, after startTime
+          example: "12:00:00"
+        roomId:
+          type: integer
+          example: 3
+        groupLabel:
+          type: string
+          example: Group A
+
+    Room:
+      type: object
+      required:
+        - id
+        - name
+        - capacity
+        - campusId
+        - campus
+      properties:
+        id:
+          type: integer
+          example: 3
+        name:
+          type: string
+          example: C05.16
+        capacity:
+          type: integer
+          minimum: 1
+          example: 40
+        campusId:
+          type: integer
+          example: 2
+        campus:
+          type: string
+          description: The name of the campus
+          example: Horsens
+
+    CreateRoomRequest:
+      type: object
+      required:
+        - name
+        - capacity
+        - campusId
+      properties:
+        name:
+          type: string
+          example: C05.16
+        capacity:
+          type: integer
+          minimum: 1
+          example: 40
+        campusId:
+          type: integer
+          example: 2
+
+    AvailableRoom:
+      type: object
+      required:
+        - id
+        - name
+        - campus
+        - capacity
+      properties:
+        id:
+          type: integer
+          example: 3
+        name:
+          type: string
+          example: C05.16
+        campus:
+          type: string
+          example: Horsens
+        capacity:
+          type: integer
+          example: 40
+
+    Campus:
+      type: object
+      required:
+        - id
+        - name
+        - isVirtual
+      properties:
+        id:
+          type: integer
+          example: 2
+        name:
+          type: string
+          example: Horsens
+        isVirtual:
+          type: boolean
+          example: false
 
     SessionLockRequest:
       type: object

@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useCourses } from "../../api/features/courses/useCourses.ts";
+import { useAuth } from "../../api/features/auth/useAuth.ts";
+import { isAdmin } from "../../api/features/auth/roles.ts";
+import { useExams } from "../../api/features/exams/useExams.ts";
+import { useRooms } from "../../api/features/rooms/useRooms.ts";
 import { useExamPlan } from "../../api/features/calendar/useExamPlan";
-import { EXAM_MONTHS, sortExams, stepExamMonth, toIsoDate, upcomingExamMonth } from "../../api/features/calendar/calendarUtils";
-import type { PlannedExam } from "../../api/features/calendar/calendarTypes";
+import { EXAM_MONTHS, stepExamMonth, upcomingExamMonth } from "../../api/features/calendar/calendarUtils";
+import type { ExamInput } from "../../api/features/calendar/calendarTypes";
 import TopBar from "../Shared/TopBar.tsx";
 import CalendarGrid from "./CalendarGrid.tsx";
 import ExamPanel from "./ExamPanel.tsx";
@@ -12,8 +15,10 @@ import "../Themes/EditPlan.css";
 
 const EditPlan = () => {
     const navigate = useNavigate();
-    const courses = useCourses();
-    const plan = useExamPlan();
+    const { user } = useAuth();
+    const admin = isAdmin(user);
+    const examOptions = useExams();
+    const rooms = useRooms();
 
     const [start] = useState(() => upcomingExamMonth(new Date()));
     const [year, setYear] = useState(start.year);
@@ -21,23 +26,19 @@ const EditPlan = () => {
     const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
     const { name: monthName, index: month } = EXAM_MONTHS[position];
-    const monthPrefix = toIsoDate(year, month, 1).slice(0, 7);
-    const monthExams = sortExams(plan.exams.filter(exam => exam.date.startsWith(monthPrefix)));
-
-    const showMonth = (nextYear: number, nextPosition: number) => {
-        setYear(nextYear);
-        setPosition(nextPosition);
-        setSelectedDate(null);
-    };
+    const examPlan = useExamPlan(year, month);
+    const { plan } = examPlan;
 
     const step = (by: number) => {
         const next = stepExamMonth(year, position, by);
-        showMonth(next.year, next.position);
+        setYear(next.year);
+        setPosition(next.position);
+        setSelectedDate(null);
     };
 
-    const saveExam = (exam: PlannedExam) => {
-        plan.saveExam(exam);
-        setSelectedDate(exam.date);
+    const saveExam = async (exam: ExamInput) => {
+        const saved = await examPlan.saveExam(exam);
+        setSelectedDate(saved.date);
     };
 
     return (
@@ -47,7 +48,7 @@ const EditPlan = () => {
 
             {/* Title bar */}
             <div className="via-titlebar">
-                <h1>Edit exam plan</h1>
+                <h1>{admin ? "Edit exam plan" : "Exam plan"}</h1>
                 <div className="cal-month-nav">
                     <button type="button" aria-label="Previous exam month" onClick={() => step(-1)}>‹</button>
                     <span aria-live="polite">{monthName} {year}</span>
@@ -60,22 +61,22 @@ const EditPlan = () => {
                     {/* Calendar */}
                     <section className="cal-card" aria-label={`Calendar for ${monthName} ${year}`}>
                         <div className="cal-toolbar">
-                            <div className="via-filter" aria-label={`Exam months ${year}`}>
-                                {EXAM_MONTHS.map((item, index) => (
-                                    <button
-                                        key={item.name}
-                                        type="button"
-                                        className={`via-chip ${index === position ? "active" : ""}`}
-                                        aria-pressed={index === position}
-                                        onClick={() => showMonth(year, index)}
-                                    >
-                                        {item.name}
-                                    </button>
-                                ))}
+                            <div className="cal-plan">
+                                {plan ? (
+                                    <>
+                                        <strong>{plan.name}</strong>
+                                        <span className={`cal-badge${plan.approved ? " approved" : ""}`}>
+                                            {plan.approved ? "Approved" : "Draft"}
+                                        </span>
+                                    </>
+                                ) : (
+                                    <span className="cal-plan-empty">
+                                        {examPlan.loading ? "Loading the exam plan…" : "No exam plan for this month yet"}
+                                    </span>
+                                )}
                             </div>
                             <ul className="cal-legend">
                                 <li>Exam</li>
-                                <li className="re-exam">Re-exam</li>
                                 <li className="weekend">Weekend</li>
                             </ul>
                         </div>
@@ -83,8 +84,9 @@ const EditPlan = () => {
                         <CalendarGrid
                             year={year}
                             month={month}
-                            exams={monthExams}
+                            exams={examPlan.exams}
                             selectedDate={selectedDate}
+                            canSelect={plan !== null}
                             onSelect={setSelectedDate}
                         />
                     </section>
@@ -95,23 +97,29 @@ const EditPlan = () => {
                         year={year}
                         month={month}
                         monthName={monthName}
-                        exams={monthExams}
+                        plan={plan}
+                        planLoading={examPlan.loading}
+                        planError={examPlan.error}
+                        exams={examPlan.exams}
                         selectedDate={selectedDate}
-                        courses={courses.courses}
-                        coursesLoading={courses.loading}
-                        coursesError={courses.error}
+                        isAdmin={admin}
+                        examOptions={examOptions}
+                        rooms={rooms}
                         onSelectDate={setSelectedDate}
+                        onCreatePlan={examPlan.createPlan}
                         onSave={saveExam}
-                        onRemove={plan.removeExam}
+                        onRemove={examPlan.removeExam}
                     />
                 </div>
 
                 {/* Buttons */}
-                <footer className="via-actions">
-                    <button type="button" className="via-button-secondary" onClick={() => navigate("/Main")}>
-                        « Main page
-                    </button>
-                </footer>
+                {admin && (
+                    <footer className="via-actions">
+                        <button type="button" className="via-button-secondary" onClick={() => navigate("/Main")}>
+                            « Main page
+                        </button>
+                    </footer>
+                )}
             </main>
         </div>
     );

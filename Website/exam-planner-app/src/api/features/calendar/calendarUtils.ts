@@ -1,10 +1,8 @@
-import type { CalendarDay, CalendarWeek, ExamMonth, PlannedExam } from "./calendarTypes";
+import type { CalendarDay, CalendarWeek, ExamMonth, ExamSession, PlannedExam } from "./calendarTypes";
 
 export const EXAM_MONTHS: ExamMonth[] = [
     { name: "January", index: 0 },
-    { name: "February", index: 1 },
-    { name: "June", index: 5 },
-    { name: "August", index: 7 }
+    { name: "June", index: 5 }
 ];
 
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -88,21 +86,45 @@ export const stepExamMonth = (year: number, position: number, step: number) => {
     return { year: Math.floor(total / EXAM_MONTHS.length), position: total % EXAM_MONTHS.length };
 };
 
-export const nthWeekday = (year: number, month: number, n: number): string => {
-    let count = 0;
-    for (let day = 1; ; day++) {
-        if (weekdayOf(new Date(year, month, day)) < 5 && ++count === n) return toIsoDate(year, month, day);
-    }
-};
+export const weekdaysOf = (year: number, month: number): string[] =>
+    buildMonth(year, month).flatMap(week => week.days).filter((day): day is CalendarDay => day !== null && !day.isWeekend).map(day => day.date);
+
+export const planNameFor = (monthName: string, year: number): string => `${monthName} ${year} Exam Plan`;
 
 // ---------- Exams ----------
 
-let nextId = 1;
+export const toApiTime = (time: string): string => (time.length === 5 ? `${time}:00` : time);
 
-export const newExamId = (): string => `exam-${Date.now()}-${nextId++}`;
+const fromApiTime = (time: string): string => time.slice(0, 5);
+
+export const toExam = (session: ExamSession): PlannedExam => ({
+    id: session.id,
+    examId: session.examId,
+    planningElementId: session.planningElementId,
+    date: session.examDate,
+    startTime: fromApiTime(session.startTime),
+    endTime: fromApiTime(session.endTime),
+    groupLabel: session.groupLabel,
+    rowVersion: session.rowVersion,
+    nickname: session.nickname,
+    courseCode: session.courseCode,
+    courseName: session.courseName,
+    roomId: session.roomId,
+    roomName: session.roomName,
+    campus: session.campus
+});
+
+export const examTime = (exam: PlannedExam): string => `${exam.startTime}–${exam.endTime}`;
+
+export const examPlace = (exam: PlannedExam): string =>
+    exam.roomName ? `Room ${exam.roomName}${exam.campus ? ` (${exam.campus})` : ""}` : "No room";
 
 export const examDetails = (exam: PlannedExam): string =>
-    [exam.duration ? `${exam.duration} min` : "", exam.room].filter(Boolean).join(" · ") || "No duration or room yet";
+    [examTime(exam), examPlace(exam), exam.groupLabel].filter(Boolean).join(" · ");
+
+export const examsAtTheSameTime = (exams: PlannedExam[], date: string, start: string, end: string, skipId?: number): PlannedExam[] =>
+    exams.filter(item => item.id !== skipId && item.date === date && item.startTime < end && start < item.endTime);
 
 export const sortExams = (exams: PlannedExam[]): PlannedExam[] =>
-    [...exams].sort((a, b) => a.date.localeCompare(b.date) || a.courseCode.localeCompare(b.courseCode));
+    [...exams].sort((a, b) =>
+        a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime) || a.nickname.localeCompare(b.nickname));
