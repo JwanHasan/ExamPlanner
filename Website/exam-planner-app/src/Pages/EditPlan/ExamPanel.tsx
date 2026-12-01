@@ -1,27 +1,44 @@
 import { useState } from "react";
-import { examDetails, formatLongDate, formatShortDate, monthBounds } from "../../api/features/calendar/calendarUtils";
-import type { PlannedExam } from "../../api/features/calendar/calendarTypes";
-import type { Course } from "../../api/features/courses/courseTypes.ts";
+import { getErrorMessage } from "../../api/errorHandler.ts";
+import { examDetails, formatLongDate, formatShortDate, monthBounds, planNameFor } from "../../api/features/calendar/calendarUtils";
+import type { ExamInput, PlannedExam, Schedule } from "../../api/features/calendar/calendarTypes";
+import type { useExams } from "../../api/features/exams/useExams.ts";
+import type { useRooms } from "../../api/features/rooms/useRooms.ts";
 import ExamForm from "./ExamForm.tsx";
+import PlanForm from "./PlanForm.tsx";
 
 interface ExamPanelProps {
     year: number;
     month: number;
     monthName: string;
+    plan: Schedule | null;
+    planLoading: boolean;
+    planError: string | null;
     exams: PlannedExam[];
     selectedDate: string | null;
-    courses: Course[];
-    coursesLoading: boolean;
-    coursesError: string | null;
+    isAdmin: boolean;
+    examOptions: ReturnType<typeof useExams>;
+    rooms: ReturnType<typeof useRooms>;
     onSelectDate: (date: string | null) => void;
-    onSave: (exam: PlannedExam) => void;
-    onRemove: (id: string) => void;
+    onCreatePlan: (name: string) => Promise<void>;
+    onSave: (exam: ExamInput) => Promise<void>;
+    onRemove: (id: number) => Promise<void>;
 }
 
 const ExamPanel = (props: ExamPanelProps) => {
-    const { year, month, monthName, exams, selectedDate, courses, coursesLoading, coursesError, onSelectDate, onSave, onRemove } = props;
-    const [editingId, setEditingId] = useState<string | null>(null);
+    const {
+        year, month, monthName, plan, planLoading, planError, exams, selectedDate, isAdmin,
+        examOptions, rooms, onSelectDate, onCreatePlan, onSave, onRemove
+    } = props;
+    const [editingId, setEditingId] = useState<number | null>(null);
     const [savedCount, setSavedCount] = useState(0);
+    const [removingId, setRemovingId] = useState<number | null>(null);
+    const [problem, setProblem] = useState<string | null>(null);
+
+    const canEdit = isAdmin && plan !== null && !plan.approved;
+    const readOnlyNote = plan?.approved
+        ? "This exam plan is approved and can no longer be changed."
+        : "Only exam planners can change the plan.";
 
     // ---------- Month overview ----------
 
@@ -29,23 +46,38 @@ const ExamPanel = (props: ExamPanelProps) => {
         return (
             <aside className="cal-panel" aria-label="Exams this month">
                 <h2>{monthName} {year}</h2>
-                <p className="via-caption">
-                    {exams.length === 0 ? "No exams planned yet." : `${exams.length} exam${exams.length === 1 ? "" : "s"} planned.`}{" "}
-                    Choose a weekday in the calendar to add or change exams.
-                </p>
 
-                {exams.length > 0 && (
-                    <ul className="cal-agenda">
-                        {exams.map(exam => (
-                            <li key={exam.id}>
-                                <button type="button" onClick={() => onSelectDate(exam.date)}>
-                                    <span className="cal-agenda-date">{formatShortDate(exam.date)}</span>
-                                    <span className={`cal-exam${exam.reExam ? " re-exam" : ""}`}>{exam.courseCode}</span>
-                                    <span className="cal-agenda-info">{examDetails(exam)}</span>
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
+                {planError && <p className="via-field-error" role="alert">The exam plan could not be loaded: {planError}</p>}
+                {planLoading && <p className="via-caption">Loading the exam plan…</p>}
+
+                {!planLoading && !planError && !plan && (isAdmin ? (
+                    <PlanForm monthLabel={`${monthName} ${year}`} defaultName={planNameFor(monthName, year)} onCreate={onCreatePlan} />
+                ) : (
+                    <p className="via-caption">There is no exam plan for {monthName} {year} yet.</p>
+                ))}
+
+                {plan && (
+                    <>
+                        <p className="via-caption">
+                            {exams.length === 0 ? "No exams planned yet." : `${exams.length} exam${exams.length === 1 ? "" : "s"} planned.`}{" "}
+                            {canEdit ? "Choose a weekday in the calendar to add or change exams." : "Choose a day in the calendar to see its exams."}
+                        </p>
+                        {!canEdit && <p className="cal-note cal-readonly">{readOnlyNote}</p>}
+
+                        {exams.length > 0 && (
+                            <ul className="cal-agenda">
+                                {exams.map(exam => (
+                                    <li key={exam.id}>
+                                        <button type="button" onClick={() => onSelectDate(exam.date)}>
+                                            <span className="cal-agenda-date">{formatShortDate(exam.date)}</span>
+                                            <span className="cal-exam">{exam.nickname}</span>
+                                            <span className="cal-agenda-info" title={examDetails(exam)}>{examDetails(exam)}</span>
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </>
                 )}
             </aside>
         );
@@ -57,9 +89,17 @@ const ExamPanel = (props: ExamPanelProps) => {
     const dayExams = exams.filter(exam => exam.date === selectedDate);
     const editing = exams.find(exam => exam.id === editingId);
 
-    const remove = (id: string) => {
-        if (id === editingId) setEditingId(null);
-        onRemove(id);
+    const remove = async (id: number) => {
+        setRemovingId(id);
+        setProblem(null);
+        try {
+            await onRemove(id);
+            if (id === editingId) setEditingId(null);
+        } catch (error) {
+            setProblem(getErrorMessage(error));
+        } finally {
+            setRemovingId(null);
+        }
     };
 
     return (
@@ -71,53 +111,60 @@ const ExamPanel = (props: ExamPanelProps) => {
 
             {/* Exams this day */}
             {dayExams.length === 0 ? (
-                <p className="via-caption">No exams on this day yet.</p>
+                <p className="via-caption">{canEdit ? "No exams on this day yet." : "No exams on this day."}</p>
             ) : (
                 <ul className="cal-day-list">
                     {dayExams.map(exam => (
-                        <li key={exam.id} className={`${exam.reExam ? "re-exam" : ""} ${exam.id === editingId ? "editing" : ""}`.trim()}>
+                        <li key={exam.id} className={exam.id === editingId ? "editing" : undefined}>
                             <div className="cal-exam-text">
-                                <strong>
-                                    {exam.courseCode}
-                                    {exam.reExam && <span className="cal-tag">Re-exam</span>}
-                                </strong>
+                                <strong>{exam.nickname}</strong>
                                 {exam.courseName && <span>{exam.courseName}</span>}
                                 <span>{examDetails(exam)}</span>
                             </div>
-                            <button type="button" className="via-button-secondary via-button-small" onClick={() => setEditingId(exam.id)}>
-                                Edit
-                            </button>
-                            <button
-                                type="button"
-                                className="cal-remove"
-                                aria-label={`Remove ${exam.courseCode}`}
-                                onClick={() => remove(exam.id)}
-                            >
-                                ×
-                            </button>
+                            {canEdit && (
+                                <>
+                                    <button type="button" className="via-button-secondary via-button-small" onClick={() => setEditingId(exam.id)}>
+                                        Edit
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="cal-remove"
+                                        aria-label={`Remove ${exam.nickname} at ${exam.startTime}`}
+                                        disabled={removingId === exam.id}
+                                        onClick={() => void remove(exam.id)}
+                                    >
+                                        ×
+                                    </button>
+                                </>
+                            )}
                         </li>
                     ))}
                 </ul>
             )}
+            {problem && <p className="via-field-error" role="alert">{problem}</p>}
 
             {/* Form */}
-            <ExamForm
-                key={`${editing?.id ?? "new"}-${savedCount}`}
-                date={selectedDate}
-                firstDate={first}
-                lastDate={last}
-                monthName={monthName}
-                exam={editing}
-                courses={courses}
-                coursesLoading={coursesLoading}
-                coursesError={coursesError}
-                onSave={exam => {
-                    setEditingId(null);
-                    setSavedCount(count => count + 1);
-                    onSave(exam);
-                }}
-                onCancel={() => (editing ? setEditingId(null) : onSelectDate(null))}
-            />
+            {canEdit ? (
+                <ExamForm
+                    key={`${editing?.id ?? "new"}-${savedCount}`}
+                    date={selectedDate}
+                    firstDate={first}
+                    lastDate={last}
+                    monthName={monthName}
+                    exam={editing}
+                    plannedExams={exams}
+                    examOptions={examOptions}
+                    rooms={rooms}
+                    onSave={async exam => {
+                        await onSave(exam);
+                        setEditingId(null);
+                        setSavedCount(count => count + 1);
+                    }}
+                    onCancel={() => (editing ? setEditingId(null) : onSelectDate(null))}
+                />
+            ) : (
+                <p className="cal-note cal-readonly">{readOnlyNote}</p>
+            )}
         </aside>
     );
 };

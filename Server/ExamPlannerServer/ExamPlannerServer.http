@@ -49,3 +49,69 @@ Content-Type: multipart/form-data; boundary=boundary
 
 ### Courses without a token -> 401 UNAUTHORIZED
 GET {{ExamPlannerServer_HostAddress}}/api/v1/courses
+
+### Campuses (made by the import)
+GET {{ExamPlannerServer_HostAddress}}/api/v1/campuses
+Authorization: Bearer {{token}}
+
+### Exams: one per imported planning element (id stays null until the element is planned)
+GET {{ExamPlannerServer_HostAddress}}/api/v1/exams?city=Horsens
+Authorization: Bearer {{token}}
+
+### One exam (by the id it gets when it is first planned)
+GET {{ExamPlannerServer_HostAddress}}/api/v1/exams/1
+Authorization: Bearer {{token}}
+
+### Rooms
+GET {{ExamPlannerServer_HostAddress}}/api/v1/rooms
+Authorization: Bearer {{token}}
+
+### Rooms that are free on a day (the Find available rooms page)
+GET {{ExamPlannerServer_HostAddress}}/api/v1/rooms/available?date=2027-01-04&campus=Horsens
+Authorization: Bearer {{token}}
+
+### Add a room (planners only)
+POST {{ExamPlannerServer_HostAddress}}/api/v1/rooms
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "C05.16", "capacity": 40, "campusId": 1 }
+
+### Exam plans
+GET {{ExamPlannerServer_HostAddress}}/api/v1/schedules
+Authorization: Bearer {{token}}
+
+### Create an exam plan (planners only); examDays are the days exams may be planned on
+POST {{ExamPlannerServer_HostAddress}}/api/v1/schedules
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "January 2027 Exam Plan",
+  "examDays": [
+    { "date": "2027-01-04", "type": "Ordinary", "usable": true },
+    { "date": "2027-01-05", "type": "Ordinary", "usable": true }
+  ]
+}
+
+### The newest exam plan with its exams
+GET {{ExamPlannerServer_HostAddress}}/api/v1/schedules/current
+Authorization: Bearer {{token}}
+
+### Plan an exam (planners only); planningElementId comes from GET /exams
+POST {{ExamPlannerServer_HostAddress}}/api/v1/schedules/1/sessions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "planningElementId": "paste-it-here", "examDate": "2027-01-04", "startTime": "09:00:00", "endTime": "12:00:00", "roomId": 1, "groupLabel": "Group 1" }
+
+### Move an exam to another day (planners only); rowVersion is the one from the last GET
+PATCH {{ExamPlannerServer_HostAddress}}/api/v1/schedules/1/sessions/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "examDate": "2027-01-05", "startTime": "13:00:00", "endTime": "16:00:00", "rowVersion": "paste-it-here" }
+
+### Remove an exam (planners only)
+DELETE {{ExamPlannerServer_HostAddress}}/api/v1/schedules/1/sessions/1
+Authorization: Bearer {{token}}

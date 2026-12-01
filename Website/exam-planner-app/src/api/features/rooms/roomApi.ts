@@ -1,6 +1,6 @@
 import api from "../../axiosInstance.ts";
 
-import type {AvailableRoom, AvailableRoomQuery} from "./roomTypes.ts";
+import type {AvailableRoom, AvailableRoomQuery, Campus, CreateRoomRequest, Room} from "./roomTypes.ts";
 
 export const getAvailableRooms =
     async (query: AvailableRoomQuery = {}): Promise<AvailableRoom[]> => {
@@ -42,3 +42,10 @@ export const getAvailableRooms =
         
         return response.data;
     };
+
+export const getRooms = async (): Promise<Room[]> => (await api.get<Room[]>("/rooms")).data;
+
+export const createRoom = async (request: CreateRoomRequest): Promise<Room> =>
+    (await api.post<Room>("/rooms", request)).data;
+
+export const getCampuses = async (): Promise<Campus[]> => (await api.get<Campus[]>("/campuses")).data;
