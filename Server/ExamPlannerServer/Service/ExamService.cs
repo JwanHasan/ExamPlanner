@@ -16,7 +16,7 @@ public class ExamService(AppDbContext db) : IExamService
         if (classId is not null)
         {
             var classCode = await db.Class.Where(c => c.Id == classId).Select(c => c.ClassCode).FirstOrDefaultAsync();
-            elements = elements.Where(e => e.Nickmane == classCode);
+            elements = elements.Where(e => e.Nickname == classCode);
         }
         if (priority is not null)
             elements = elements.Where(e => e.Course.PriorityTier == priority);
@@ -35,17 +35,17 @@ public class ExamService(AppDbContext db) : IExamService
     private async Task<List<ExamDto>> ToDtosAsync(IQueryable<PlanningEducationElement> elements)
     {
         var rows = await elements
-            .OrderBy(e => e.Nickmane)
+            .OrderBy(e => e.Nickname)
             .ThenBy(e => e.Name)
             .Select(e => new
             {
                 ExamId = (int?)e.AssessmentEvent!.Id,
                 Note = e.AssessmentEvent!.Note,
                 e.Id,
-                e.Nickmane,
+                e.Nickname,
                 e.Name,
                 e.GradingScale,
-                e.AssessmenType,
+                e.AssessmentType,
                 e.CombinedWrittenOral,
                 e.Oral,
                 e.Written,
@@ -62,7 +62,7 @@ public class ExamService(AppDbContext db) : IExamService
             })
             .ToListAsync();
 
-        var nicknames = rows.Select(r => r.Nickmane).Distinct().ToList();
+        var nicknames = rows.Select(r => r.Nickname).Distinct().ToList();
         var classes = (await db.Class.AsNoTracking()
                 .Where(c => nicknames.Contains(c.ClassCode))
                 .Select(c => new ExamClassDto(c.Id, c.ClassCode))
@@ -72,7 +72,7 @@ public class ExamService(AppDbContext db) : IExamService
         return rows.Select(r => new ExamDto(
                 r.ExamId,
                 r.GradingScale,
-                r.AssessmenType == PlanningEducationElement.Assessment.Internal ? "Internal" : "External",
+                r.AssessmentType == PlanningEducationElement.Assessment.Internal ? "Internal" : "External",
                 ExamFormat(r.CombinedWrittenOral, r.Oral, r.Written, r.Project, r.PracticalExam),
                 "",
                 "",
@@ -80,9 +80,9 @@ public class ExamService(AppDbContext db) : IExamService
                 r.City,
                 r.Note ?? "",
                 r.Priority,
-                classes[r.Nickmane].ToList(),
+                classes[r.Nickname].ToList(),
                 r.Id,
-                r.Nickmane,
+                r.Nickname,
                 r.Name,
                 r.CourseId,
                 r.CourseCode,
