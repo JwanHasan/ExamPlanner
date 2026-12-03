@@ -11,7 +11,7 @@ namespace ExamPlannerServer.controller;
 // Everyone who is logged in can read them; only the exam planners can change them.
 [ApiController]
 [Route("api/v1/schedules")]
-[Authorize]
+[Authorize(Roles = ApiRoles.Staff)] // students only see their own information (GET /students/me)
 public class SchedulesController(IScheduleService schedules) : ControllerBase
 {
     // GET /api/v1/schedules  (13.2)

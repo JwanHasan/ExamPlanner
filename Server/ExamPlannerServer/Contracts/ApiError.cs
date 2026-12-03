@@ -33,6 +33,9 @@ public static class ErrorCodes
     // Courses (not in the contract yet; named like CLASS_NOT_FOUND in section 7.2)
     public const string CourseNotFound = "COURSE_NOT_FOUND";
 
+    // Students
+    public const string StudentNotFound = "STUDENT_NOT_FOUND";
+
     // Exams (section 9)
     public const string ExamNotFound = "EXAM_NOT_FOUND";
     public const string PlanningElementNotFound = "PLANNING_ELEMENT_NOT_FOUND";

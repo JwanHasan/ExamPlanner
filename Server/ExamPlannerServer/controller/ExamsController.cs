@@ -1,3 +1,4 @@
+using ExamPlannerServer.Auth;
 using ExamPlannerServer.Contracts;
 using ExamPlannerServer.Dto;
 using ExamPlannerServer.Service;
@@ -9,7 +10,7 @@ namespace ExamPlannerServer.controller;
 // Exams available for planning, API_CONTRACT.md section 9.
 [ApiController]
 [Route("api/v1/exams")]
-[Authorize]
+[Authorize(Roles = ApiRoles.Staff)] // students only see their own information (GET /students/me)
 public class ExamsController(IExamService exams) : ControllerBase
 {
     // GET /api/v1/exams?classId=&priority=&city=  (9.1)

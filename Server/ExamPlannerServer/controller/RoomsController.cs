@@ -1,3 +1,4 @@
+using ExamPlannerServer.Auth;
 using DatabaseConnection.repo;
 using ExamPlannerServer.Dto;
 using Microsoft.AspNetCore.Authorization;
@@ -7,7 +8,7 @@ namespace ExamPlannerServer.controller;
 
 [ApiController]
 [Route("api/v1/rooms")]
-[Authorize]
+[Authorize(Roles = ApiRoles.Staff)] // students only see their own information (GET /students/me)
 public class RoomsController(
     IRoomRepo rooms,
     IExamSessionRepo examSessions

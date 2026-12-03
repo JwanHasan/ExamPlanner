@@ -1,3 +1,4 @@
+using ExamPlannerServer.Auth;
 using DatabaseConnection.repo;
 using ExamPlannerServer.Dto;
 using Microsoft.AspNetCore.Authorization;
@@ -8,7 +9,7 @@ namespace ExamPlannerServer.controller;
 // Campuses, API_CONTRACT.md section 32. The import creates them from the planning-element export.
 [ApiController]
 [Route("api/v1/campuses")]
-[Authorize]
+[Authorize(Roles = ApiRoles.Staff)] // students only see their own information (GET /students/me)
 public class CampusesController(ICampusRepo campuses) : ControllerBase
 {
     // GET /api/v1/campuses  (32.1)

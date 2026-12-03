@@ -76,6 +76,11 @@ builder.Services.AddScoped<ConflictService>();
 builder.Services.AddScoped<PriorityService>();
 builder.Services.AddScoped<PlanningService>();
 
+// Used by ExamsController, SchedulesController and CampusesController. They were not registered, so those endpoints failed with 500.
+builder.Services.AddScoped<ICampusRepo, CampusRepo>();
+builder.Services.AddScoped<IExamService, ExamService>();
+builder.Services.AddScoped<IScheduleService, ScheduleService>();
+
 // Course and import services.
 
 builder.Services.AddScoped<ICourseService, CourseService>();
@@ -191,6 +196,10 @@ await AdminSeeder.SeedAsync(
     app.Configuration,
     app.Logger
 );
+
+// A teacher and a student account for trying the access tiers. Never outside development.
+if (app.Environment.IsDevelopment())
+    await DevAccountSeeder.SeedAsync(app.Services, app.Configuration, app.Logger);
 
 app.UseAuthentication();
 app.UseAuthorization();
