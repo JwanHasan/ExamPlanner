@@ -140,12 +140,14 @@ public class ScheduleService(AppDbContext db) : IScheduleService
         var roomId = request.RoomId ?? current.RoomId;
         var groupLabel = request.GroupLabel?.Trim() ?? current.GroupLabel;
 
-        CheckTimes(start, end);
+        if (start is TimeOnly startTime &&
+            end is TimeOnly endTime)
+        {
+            CheckTimes(startTime, endTime);
+        }
         if (request.ExamDate is not null) await CheckExamDayAsync(scheduleId, date);
-        var campusId = request.RoomId is null ? current.CampusId : await CampusOfRoomAsync(roomId);
-        var examId = request.PlanningElementId is null
-            ? current.AsseessmenEventId
-            : await ExamOfElementAsync(request.PlanningElementId.Value);
+        var campusId = request.RoomId is int requestedRoomId ? await CampusOfRoomAsync(requestedRoomId) : current.CampusId;
+        var examId = request.PlanningElementId is null ? current.AsseessmenEventId : await ExamOfElementAsync(request.PlanningElementId.Value);
         var rowVersion = NewRowVersion();
 
         // Updated in the database directly, so no ExamSession object (with its empty defaults) is tracked.
@@ -262,7 +264,7 @@ public class ScheduleService(AppDbContext db) : IScheduleService
         sessions.AsNoTracking()
             .OrderBy(x => x.Date)
             .ThenBy(x => x.StartTime)
-            .ThenBy(x => x.AssessmentEvent.PlanningEducationElement.Nickmane)
+            .ThenBy(x => x.AssessmentEvent.PlanningEducationElement.Nickname)
             .Select(x => new ExamSessionDto(
                 x.Id,
                 x.AsseessmenEventId,
@@ -275,7 +277,7 @@ public class ScheduleService(AppDbContext db) : IScheduleService
                 x.EndTime,
                 x.GroupLabel,
                 x.RowVersion,
-                x.AssessmentEvent.PlanningEducationElement.Nickmane,
+                x.AssessmentEvent.PlanningEducationElement.Nickname,
                 x.AssessmentEvent.PlanningEducationElement.CourseId,
                 x.AssessmentEvent.PlanningEducationElement.Course.SueCode,
                 x.AssessmentEvent.PlanningEducationElement.Course.Name,
