@@ -33,8 +33,23 @@ public static class ErrorCodes
     // Courses (not in the contract yet; named like CLASS_NOT_FOUND in section 7.2)
     public const string CourseNotFound = "COURSE_NOT_FOUND";
 
-    // Students and planning elements (STUDENT_NOT_FOUND and EXAM_NOT_FOUND are in sections 8.2 and 9.2)
+    // Students
     public const string StudentNotFound = "STUDENT_NOT_FOUND";
-    public const string PlanningElementNotFound = "PLANNING_ELEMENT_NOT_FOUND";
+
+    // Exams (section 9)
     public const string ExamNotFound = "EXAM_NOT_FOUND";
+    public const string PlanningElementNotFound = "PLANNING_ELEMENT_NOT_FOUND";
+
+    // Schedules and exam sessions (sections 13, 15 and 18)
+    public const string ScheduleNotFound = "SCHEDULE_NOT_FOUND";
+    public const string NoCurrentSchedule = "NO_CURRENT_SCHEDULE";
+    public const string ScheduleApproved = "SCHEDULE_APPROVED";
+    public const string SessionNotFound = "SESSION_NOT_FOUND";
+    public const string SessionChanged = "SESSION_CHANGED";
+    public const string NotAnExamDay = "NOT_AN_EXAM_DAY";
+
+    // Rooms and campuses (sections 31 and 32)
+    public const string RoomNotFound = "ROOM_NOT_FOUND";
+    public const string RoomExists = "ROOM_EXISTS";
+    public const string CampusNotFound = "CAMPUS_NOT_FOUND";
 }

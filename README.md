@@ -178,6 +178,8 @@ The role is in the login token, and **the API checks it on every request** (the 
 |---|---|---|---|
 | Import files | yes | no | no |
 | Read courses, planning elements and students | yes | yes | no |
+| Open the exam calendar, schedules, exams, rooms and campuses (read) | yes | yes | no |
+| Create or change schedules and exam sessions | yes | no | no |
 | Write or delete the teacher note on an exam | yes | yes | no |
 | Edit a course; delete courses, planning elements and students | yes | no | no |
 | Read their own courses (`/students/me`) | no | no | yes |

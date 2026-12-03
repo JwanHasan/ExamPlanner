@@ -62,11 +62,11 @@ public class StudentsController(AppDbContext db) : ControllerBase
         var enrollments = await db.Enrollment
             .AsNoTracking()
             .Where(e => e.StudentId == me.Id)
-            .OrderBy(e => e.PlanningEducationElement.StartDate).ThenBy(e => e.PlanningEducationElement.Nickmane)
+            .OrderBy(e => e.PlanningEducationElement.StartDate).ThenBy(e => e.PlanningEducationElement.Nickname)
             .Select(e => new MyEnrollmentDto(
                 e.PlanningElementId,
                 e.PlanningEducationElement.Name,
-                e.PlanningEducationElement.Nickmane,
+                e.PlanningEducationElement.Nickname,
                 e.PlanningEducationElement.Course.SueCode,
                 e.PlanningEducationElement.Course.Name,
                 e.PlanningEducationElement.Campus.Name,

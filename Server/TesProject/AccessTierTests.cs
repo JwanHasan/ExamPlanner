@@ -69,7 +69,7 @@ public class AccessTierTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var course = new Course { SueCode = code, Prefix = "IT", Name = "Course " + code, ECTS = 5 };
         var element = new PlanningEducationElement
         {
-            Id = Guid.NewGuid(), Course = course, Campus = campus, Name = code + " element", Nickmane = "IT-" + code,
+            Id = Guid.NewGuid(), Course = course, Campus = campus, Name = code + " element", Nickname = "IT-" + code,
             ECTS = 5, StartDate = new DateOnly(2026, 2, 1), EndDate = new DateOnly(2026, 6, 30)
         };
         db.PlanningEducationElement.Add(element);
@@ -97,6 +97,12 @@ public class AccessTierTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public static TheoryData<string, string, int, int, int, int> Matrix => new()
     {
         { "GET",    "/auth/me",                                         401, 200, 200, 200 },
+        { "GET",    "/campuses",                                       401, 200, 200, 403 },
+        { "GET",    "/exams",                                          401, 200, 200, 403 },
+        { "GET",    "/rooms/available",                               401, 200, 200, 403 },
+        { "GET",    "/schedules",                                      401, 200, 200, 403 },
+        { "GET",    "/schedules/current",                             401, 404, 404, 403 },
+        { "GET",    "/schedules/999999",                              401, 404, 404, 403 },
         { "GET",    "/courses",                                         401, 200, 200, 403 },
         { "GET",    "/courses/999999",                                  401, 404, 404, 403 },
         { "PATCH",  "/courses/999999",                                  401, 404, 403, 403 },
@@ -129,6 +135,17 @@ public class AccessTierTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
             Assert.True((int)response.StatusCode == expected,
                 $"{method} {url} as {who}: expected {expected}, got {(int)response.StatusCode}");
+        }
+    }
+
+    [Fact]
+    public async Task CreatingASchedule_IsForPlannersOnly()
+    {
+        foreach (var (email, expected) in new[] { ((string?)null, HttpStatusCode.Unauthorized), (ApiFactory.TeacherEmail, HttpStatusCode.Forbidden), (ApiFactory.StudentEmail, HttpStatusCode.Forbidden) })
+        {
+            using var client = await ClientAsync(email);
+            var response = await client.PostAsJsonAsync("/api/v1/schedules", new { });
+            Assert.Equal(expected, response.StatusCode);
         }
     }
 

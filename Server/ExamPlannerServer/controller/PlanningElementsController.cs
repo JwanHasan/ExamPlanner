@@ -26,9 +26,9 @@ public class PlanningElementsController(AppDbContext db) : ControllerBase
     public async Task<ActionResult<List<PlanningElementDto>>> GetAll() =>
         await db.PlanningEducationElement
             .AsNoTracking()
-            .OrderBy(e => e.Nickmane)
+            .OrderBy(e => e.Nickname)
             .Select(e => new PlanningElementDto(
-                e.Id, e.Name, e.Nickmane, e.CourseId, e.Course.SueCode, e.Course.Name, e.Campus.Name,
+                e.Id, e.Name, e.Nickname, e.CourseId, e.Course.SueCode, e.Course.Name, e.Campus.Name,
                 e.ECTS, e.StartDate, e.EndDate,
                 e.AssessmentEvent != null,
                 e.AssessmentEvent != null ? e.AssessmentEvent.Note : null))
@@ -58,7 +58,7 @@ public class PlanningElementsController(AppDbContext db) : ControllerBase
     {
         var element = await db.PlanningEducationElement
             .Where(e => e.Id == id)
-            .Select(e => new { e.CourseId, e.Nickmane })
+            .Select(e => new { e.CourseId, e.Nickname })
             .SingleOrDefaultAsync();
         if (element is null)
             return NotFound(UnknownElement(id));
@@ -68,9 +68,9 @@ public class PlanningElementsController(AppDbContext db) : ControllerBase
         await db.PlanningEducationElement.Where(e => e.Id == id).ExecuteDeleteAsync();
 
         var classStillUsed = await db.PlanningEducationElement
-            .AnyAsync(e => e.CourseId == element.CourseId && e.Nickmane == element.Nickmane);
+            .AnyAsync(e => e.CourseId == element.CourseId && e.Nickname == element.Nickname);
         if (!classStillUsed)
-            await db.Class.Where(c => c.CourseId == element.CourseId && c.ClassCode == element.Nickmane).ExecuteDeleteAsync();
+            await db.Class.Where(c => c.CourseId == element.CourseId && c.ClassCode == element.Nickname).ExecuteDeleteAsync();
 
         await transaction.CommitAsync();
         return NoContent();

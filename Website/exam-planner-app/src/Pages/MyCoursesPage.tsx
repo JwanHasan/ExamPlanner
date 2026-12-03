@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../api/features/auth/AuthContext.tsx";
+import { useAuth } from "../api/features/auth/useAuth.ts";
 import { getMyStudent } from "../api/features/access/accessApi.ts";
 import type { MyStudent } from "../api/features/access/accessApi.ts";
 import { getErrorMessage } from "../api/errorHandler.ts";
