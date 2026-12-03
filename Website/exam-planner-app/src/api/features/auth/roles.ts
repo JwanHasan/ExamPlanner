@@ -9,3 +9,8 @@ export const homeFor = (role: string | undefined): string => {
     if (role === STUDENT) return "/my-courses";
     return "/";
 };
+import type { AuthUser } from "../../authTypes.ts";
+
+export const isAdmin = (user: AuthUser | null): boolean => user?.role?.toLowerCase() === "admin";
+
+export const homePathFor = (user: AuthUser | null): string => (isAdmin(user) ? "/Main" : "/plan");

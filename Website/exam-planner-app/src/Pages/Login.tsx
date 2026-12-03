@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../api/features/auth/AuthContext.tsx";
+import { useAuth } from "../api/features/auth/useAuth.ts";
 import { getCurrentUser, getErrorMessage } from "../api/authApi";
 import { homeFor } from "../api/features/auth/roles.ts";
 import viaLogo from "./Assets/via-logo.png";

@@ -37,4 +37,20 @@ public static class ErrorCodes
     public const string StudentNotFound = "STUDENT_NOT_FOUND";
     public const string PlanningElementNotFound = "PLANNING_ELEMENT_NOT_FOUND";
     public const string ExamNotFound = "EXAM_NOT_FOUND";
+    // Exams (section 9)
+    public const string ExamNotFound = "EXAM_NOT_FOUND";
+    public const string PlanningElementNotFound = "PLANNING_ELEMENT_NOT_FOUND";
+
+    // Schedules and exam sessions (sections 13, 15 and 18)
+    public const string ScheduleNotFound = "SCHEDULE_NOT_FOUND";
+    public const string NoCurrentSchedule = "NO_CURRENT_SCHEDULE";
+    public const string ScheduleApproved = "SCHEDULE_APPROVED";
+    public const string SessionNotFound = "SESSION_NOT_FOUND";
+    public const string SessionChanged = "SESSION_CHANGED";
+    public const string NotAnExamDay = "NOT_AN_EXAM_DAY";
+
+    // Rooms and campuses (sections 31 and 32)
+    public const string RoomNotFound = "ROOM_NOT_FOUND";
+    public const string RoomExists = "ROOM_EXISTS";
+    public const string CampusNotFound = "CAMPUS_NOT_FOUND";
 }

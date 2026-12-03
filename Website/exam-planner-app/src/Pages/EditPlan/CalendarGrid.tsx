@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { WEEKDAYS, buildMonth, formatLongDate } from "../../api/features/calendar/calendarUtils";
+import { WEEKDAYS, buildMonth, examDetails, formatLongDate } from "../../api/features/calendar/calendarUtils";
 import type { CalendarDay, PlannedExam } from "../../api/features/calendar/calendarTypes";
 
 const MAX_CHIPS = 3;
@@ -9,10 +9,11 @@ interface CalendarGridProps {
     month: number;
     exams: PlannedExam[];
     selectedDate: string | null;
+    canSelect: boolean;
     onSelect: (date: string) => void;
 }
 
-const CalendarGrid = ({ year, month, exams, selectedDate, onSelect }: CalendarGridProps) => {
+const CalendarGrid = ({ year, month, exams, selectedDate, canSelect, onSelect }: CalendarGridProps) => {
     const examsOn = (date: string) => exams.filter(exam => exam.date === date);
 
     const dayCell = (day: CalendarDay) => {
@@ -21,16 +22,16 @@ const CalendarGrid = ({ year, month, exams, selectedDate, onSelect }: CalendarGr
             <>
                 <span className="cal-day-number">{day.day}</span>
                 {dayExams.slice(0, MAX_CHIPS).map(exam => (
-                    <span key={exam.id} className={`cal-exam${exam.reExam ? " re-exam" : ""}`}>
-                        {exam.courseCode}
+                    <span key={exam.id} className="cal-exam" title={`${exam.nickname}: ${examDetails(exam)}`}>
+                        <span className="cal-exam-time">{exam.startTime}</span> {exam.nickname}
                     </span>
                 ))}
                 {dayExams.length > MAX_CHIPS && <span className="cal-more">+{dayExams.length - MAX_CHIPS} more</span>}
             </>
         );
 
-        if (day.isWeekend) {
-            return <div key={day.date} className="cal-day cal-day-weekend">{content}</div>;
+        if (day.isWeekend || !canSelect) {
+            return <div key={day.date} className={`cal-day${day.isWeekend ? " cal-day-weekend" : ""}`}>{content}</div>;
         }
 
         const selected = day.date === selectedDate;

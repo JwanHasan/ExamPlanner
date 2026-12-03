@@ -1,13 +1,88 @@
 export interface PlannedExam {
-    id: string;
+    id: number;
+    examId: number;
+    planningElementId: string;
     date: string;
-    courseId: number | null;
+    startTime: string;
+    endTime: string;
+    groupLabel: string;
+    rowVersion: string;
+    nickname: string;
     courseCode: string;
     courseName: string;
-    duration: number | null;
-    room: string;
-    reExam: boolean;
+    roomId: number;
+    roomName: string;
+    campus: string;
 }
+
+export interface ExamInput {
+    id?: number;
+    planningElementId: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+    roomId: number;
+    groupLabel: string;
+    rowVersion?: string;
+}
+
+// ---------- API (API_CONTRACT.md sections 13 and 15) ----------
+
+export interface ExamSession {
+    id: number;
+    examId: number;
+    planningElementId: string;
+    examDate: string;
+    sessionType: string;
+    locked: boolean;
+    note: string;
+    startTime: string;
+    endTime: string;
+    groupLabel: string;
+    rowVersion: string;
+    nickname: string;
+    courseId: number;
+    courseCode: string;
+    courseName: string;
+    roomId: number;
+    roomName: string;
+    campusId: number;
+    campus: string;
+}
+
+export interface ScheduleSummary {
+    id: number;
+    name: string;
+    approved: boolean;
+    version: number;
+    firstDay: string | null;
+    lastDay: string | null;
+}
+
+export interface Schedule extends ScheduleSummary {
+    sessions: ExamSession[];
+    unplacedExams: number[];
+}
+
+export interface CreateScheduleRequest {
+    name: string;
+    examDays: { date: string; type: "Ordinary"; usable: boolean }[];
+}
+
+export interface SessionRequest {
+    planningElementId: string;
+    examDate: string;
+    startTime: string;
+    endTime: string;
+    roomId: number;
+    groupLabel: string;
+}
+
+export interface UpdateSessionRequest extends Partial<SessionRequest> {
+    rowVersion?: string;
+}
+
+// ---------- Calendar ----------
 
 export interface ExamMonth {
     name: string;

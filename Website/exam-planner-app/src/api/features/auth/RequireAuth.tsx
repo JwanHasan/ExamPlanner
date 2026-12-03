@@ -2,6 +2,7 @@ import { Navigate, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import { useAuth } from "./AuthContext.tsx";
 import { homeFor } from "./roles.ts";
+import { useAuth } from "./useAuth.ts";
 
 // Pages for logged-in users, optionally only for some roles. This only keeps the screens in order:
 // the API checks the role on every request, whatever the website shows.
