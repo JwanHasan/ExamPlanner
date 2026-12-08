@@ -180,6 +180,7 @@ The role is in the login token, and **the API checks it on every request** (the 
 | Read courses, planning elements and students | yes | yes | no |
 | Open the exam calendar, schedules, exams, rooms and campuses (read) | yes | yes | no |
 | Create or change schedules and exam sessions | yes | no | no |
+| Add teachers; see overlap warnings | yes | no | no |
 | Write or delete the teacher note on an exam | yes | yes | no |
 | Edit a course; delete courses, planning elements and students | yes | no | no |
 | Read their own courses (`/students/me`) | no | no | yes |
@@ -192,6 +193,17 @@ The role is in the login token, and **the API checks it on every request** (the 
 - **Deleting takes dependants with it.** Deleting a course also deletes its classes, planning elements, their
   enrollments and exams. Deleting a student also deletes their enrollments and account. Importing the same file
   again brings deleted rows back.
+
+## Overlap warnings
+
+On the exam calendar, planners see who is booked more than once on a day. A warning never blocks anything.
+
+- **Students:** two different exams on the same day, marked "same time" when the times also overlap. The students are
+  those assigned to the booking, otherwise everybody enrolled.
+- **Teachers:** two different exams on one day, or two bookings of one exam at the same time. The imported files have no
+  teachers, so planners add them and assign them in the exam form.
+- Only bookings within the same exam plan are compared.
+- Shown before saving (in the form), and after saving (calendar day, month overview and day panel).
 
 ## Importing data
 
@@ -278,6 +290,12 @@ decides what to do from `code`. The full contract is in [`Docs/API_CONTRACT.md`]
 | `GET /students`, `GET /students/{id}` | Admin, Teacher | Students |
 | `GET /students/me` | Student | The logged-in student and their own enrollments |
 | `DELETE /students/{id}` | Admin | Delete a student, their enrollments and their account |
+| `GET /rooms`, `GET /rooms/available` | Admin, Teacher | All rooms; the rooms that are free on a date |
+| `POST /rooms` | Admin | Add a room (`{ "name", "capacity", "campusId" }`) |
+| `GET /teachers`, `POST /teachers` | Admin | List teachers; add one (`{ "name", "email" }`, no password) |
+| `GET /schedules/{id}/overlaps` | Admin | Who is booked more than once on a day |
+| `POST /schedules/{id}/overlaps/preview` | Admin | The same for a booking that is not saved yet |
+| `POST`, `PATCH /schedules/{id}/sessions` | Admin | Now also accept `teacherIds` |
 
 ## Database
 

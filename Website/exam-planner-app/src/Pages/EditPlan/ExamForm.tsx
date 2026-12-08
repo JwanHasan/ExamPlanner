@@ -2,13 +2,17 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { getErrorMessage } from "../../api/errorHandler.ts";
-import { examTime, examsAtTheSameTime, isWeekend } from "../../api/features/calendar/calendarUtils";
+import { examTime, examsAtTheSameTime, isWeekend, toApiTime } from "../../api/features/calendar/calendarUtils";
 import type { ExamInput, PlannedExam } from "../../api/features/calendar/calendarTypes";
 import { examLabel, groupByCity, matchesSearch } from "../../api/features/exams/examUtils.ts";
 import type { useExams } from "../../api/features/exams/useExams.ts";
 import { groupByCampus } from "../../api/features/rooms/roomUtils.ts";
 import type { useRooms } from "../../api/features/rooms/useRooms.ts";
+import type { useTeachers } from "../../api/features/teachers/useTeachers.ts";
+import { useOverlapPreview } from "../../api/features/overlaps/useOverlaps.ts";
 import RoomForm from "./RoomForm.tsx";
+import OverlapList from "./OverlapList.tsx";
+import TeacherPicker from "./TeacherPicker.tsx";
 
 const DEFAULT_START = "09:00";
 const DEFAULT_END = "12:00";
@@ -22,12 +26,14 @@ interface ExamFormProps {
     plannedExams: PlannedExam[];
     examOptions: ReturnType<typeof useExams>;
     rooms: ReturnType<typeof useRooms>;
+    teachers: ReturnType<typeof useTeachers>;
+    planId: number;
     onSave: (exam: ExamInput) => Promise<void>;
     onCancel: () => void;
 }
 
 const ExamForm = (props: ExamFormProps) => {
-    const { date, firstDate, lastDate, monthName, exam, plannedExams, examOptions, rooms, onSave, onCancel } = props;
+    const { date, firstDate, lastDate, monthName, exam, plannedExams, examOptions, rooms, teachers, planId, onSave, onCancel } = props;
     const navigate = useNavigate();
 
     const [search, setSearch] = useState("");
@@ -37,6 +43,7 @@ const ExamForm = (props: ExamFormProps) => {
     const [endTime, setEndTime] = useState(exam?.endTime ?? DEFAULT_END);
     const [roomKey, setRoomKey] = useState(exam ? String(exam.roomId) : "");
     const [groupLabel, setGroupLabel] = useState(exam?.groupLabel ?? "");
+    const [chosenTeachers, setChosenTeachers] = useState(exam?.teachers ?? []);
     const [addingRoom, setAddingRoom] = useState(false);
     const [saving, setSaving] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
@@ -64,6 +71,19 @@ const ExamForm = (props: ExamFormProps) => {
             : null
     ].filter((warning): warning is string => warning !== null);
 
+    const complete = examKey !== "" && examDate >= firstDate && examDate <= lastDate && !isWeekend(examDate)
+        && startTime !== "" && startTime < endTime;
+    const preview = useOverlapPreview(planId, complete
+        ? {
+            sessionId: exam?.id,
+            planningElementId: examKey,
+            examDate,
+            startTime: toApiTime(startTime),
+            endTime: toApiTime(endTime),
+            teacherIds: chosenTeachers.map(teacher => teacher.id)
+        }
+        : null);
+
     const submit = async (event: FormEvent) => {
         event.preventDefault();
 
@@ -85,6 +105,7 @@ const ExamForm = (props: ExamFormProps) => {
                 endTime,
                 roomId: Number(roomKey),
                 groupLabel: groupLabel.trim(),
+                teacherIds: chosenTeachers.map(teacher => teacher.id),
                 rowVersion: exam?.rowVersion
             });
         } catch (error) {
@@ -207,6 +228,20 @@ const ExamForm = (props: ExamFormProps) => {
                     onChange={event => setGroupLabel(event.target.value)}
                 />
             </label>
+
+            {/* Teachers */}
+            <TeacherPicker selected={chosenTeachers} onChange={setChosenTeachers} teachers={teachers} />
+
+            {/* Overlaps this booking would cause: information only, the button below stays usable */}
+            <div aria-live="polite">
+                {preview.failed && <p className="cal-note">Overlaps could not be checked. You can still save.</p>}
+                {preview.overlaps.length > 0 && (
+                    <>
+                        <p className="cal-note">This booking overlaps. You can still save it.</p>
+                        <OverlapList overlaps={preview.overlaps} />
+                    </>
+                )}
+            </div>
 
             {problem && <p className="via-field-error" role="alert">{problem}</p>}
 

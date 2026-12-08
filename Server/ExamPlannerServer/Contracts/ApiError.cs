@@ -33,6 +33,10 @@ public static class ErrorCodes
     // Courses (not in the contract yet; named like CLASS_NOT_FOUND in section 7.2)
     public const string CourseNotFound = "COURSE_NOT_FOUND";
 
+    // Teachers
+    public const string TeacherNotFound = "TEACHER_NOT_FOUND";
+    public const string TeacherExists = "TEACHER_EXISTS";
+
     // Students
     public const string StudentNotFound = "STUDENT_NOT_FOUND";
 

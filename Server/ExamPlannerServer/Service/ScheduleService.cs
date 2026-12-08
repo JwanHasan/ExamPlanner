@@ -95,6 +95,7 @@ public class ScheduleService(AppDbContext db) : IScheduleService
         await CheckEditableAsync(scheduleId);
         await CheckExamDayAsync(scheduleId, request.ExamDate.Value);
         var campusId = await CampusOfRoomAsync(request.RoomId.Value);
+        var teacherIds = await CheckTeachersAsync(request.TeacherIds);
         var examId = await ExamOfElementAsync(request.PlanningElementId.Value);
 
         // ExamSession fills AssessmentEvent and Schedule with empty objects by default, and Entity Framework
@@ -112,7 +113,10 @@ public class ScheduleService(AppDbContext db) : IScheduleService
             LockDate = false,
             RowVersion = NewRowVersion(),
             AssessmentEvent = null!,
-            Schedule = null!
+            Schedule = null!,
+            TeacherAssignments = teacherIds?
+                .Select(id => new TeacherAssignment { TeacherId = id, Role = TeacherRole.Internal })
+                .ToList()
         };
         db.ExamSession.Add(session);
         await db.SaveChangesAsync();
@@ -123,8 +127,8 @@ public class ScheduleService(AppDbContext db) : IScheduleService
     public async Task<ExamSessionDto> UpdateSessionAsync(int scheduleId, int sessionId, UpdateSessionRequest request)
     {
         if (request.PlanningElementId is null && request.ExamDate is null && request.StartTime is null && request.EndTime is null
-            && request.RoomId is null && request.GroupLabel is null)
-            throw BadRequest("Nothing to change: send a planningElementId, examDate, startTime, endTime, roomId or groupLabel.");
+            && request.RoomId is null && request.GroupLabel is null && request.TeacherIds is null)
+            throw BadRequest("Nothing to change: send a planningElementId, examDate, startTime, endTime, roomId, groupLabel or teacherIds.");
 
         await CheckEditableAsync(scheduleId);
         var current = await db.ExamSession.AsNoTracking()
@@ -147,8 +151,12 @@ public class ScheduleService(AppDbContext db) : IScheduleService
         }
         if (request.ExamDate is not null) await CheckExamDayAsync(scheduleId, date);
         var campusId = request.RoomId is int requestedRoomId ? await CampusOfRoomAsync(requestedRoomId) : current.CampusId;
+        var teacherIds = await CheckTeachersAsync(request.TeacherIds);
         var examId = request.PlanningElementId is null ? current.AsseessmenEventId : await ExamOfElementAsync(request.PlanningElementId.Value);
         var rowVersion = NewRowVersion();
+
+        // The exam and its teachers are saved together or not at all.
+        await using var transaction = await db.Database.BeginTransactionAsync();
 
         // Updated in the database directly, so no ExamSession object (with its empty defaults) is tracked.
         // The row version in the filter makes sure nobody else changed the session in the meantime.
@@ -164,6 +172,9 @@ public class ScheduleService(AppDbContext db) : IScheduleService
                 .SetProperty(x => x.GroupLabel, groupLabel)
                 .SetProperty(x => x.RowVersion, rowVersion));
         if (updated == 0) throw SessionChanged();
+
+        if (teacherIds is not null) await SetTeachersAsync(sessionId, teacherIds);
+        await transaction.CommitAsync();
 
         return await SessionsOf(db.ExamSession.Where(x => x.Id == sessionId)).FirstAsync();
     }
@@ -250,6 +261,34 @@ public class ScheduleService(AppDbContext db) : IScheduleService
         }
     }
 
+    // Null means "not sent". Every id has to be a teacher that exists.
+    private async Task<List<int>?> CheckTeachersAsync(List<int>? teacherIds)
+    {
+        if (teacherIds is null) return null;
+
+        var ids = teacherIds.Distinct().ToList();
+        if (await db.Teacher.CountAsync(t => ids.Contains(t.Id)) != ids.Count)
+            throw new ApiException(StatusCodes.Status404NotFound, ErrorCodes.TeacherNotFound, "One of the teachers does not exist.");
+
+        return ids;
+    }
+
+    // Teachers that stay keep their role (internal or external).
+    private async Task SetTeachersAsync(int sessionId, List<int> teacherIds)
+    {
+        await db.TeacherAssignment
+            .Where(a => a.ExamSessionId == sessionId && !teacherIds.Contains(a.TeacherId))
+            .ExecuteDeleteAsync();
+
+        var kept = await db.TeacherAssignment
+            .Where(a => a.ExamSessionId == sessionId)
+            .Select(a => a.TeacherId)
+            .ToListAsync();
+        db.TeacherAssignment.AddRange(teacherIds.Except(kept)
+            .Select(id => new TeacherAssignment { ExamSessionId = sessionId, TeacherId = id, Role = TeacherRole.Internal }));
+        await db.SaveChangesAsync();
+    }
+
     // The session takes place at the campus of its room.
     private async Task<int> CampusOfRoomAsync(int roomId) =>
         await db.Room
@@ -284,7 +323,11 @@ public class ScheduleService(AppDbContext db) : IScheduleService
                 x.RoomId,
                 x.Room!.Name,
                 x.CampusId,
-                x.Campus!.Name));
+                x.Campus!.Name,
+                x.TeacherAssignments!
+                    .OrderBy(a => a.Teacher.User.Name)
+                    .Select(a => new SessionTeacherDto(a.TeacherId, a.Teacher.User.Name))
+                    .ToList()));
 
     private static string NewRowVersion() => Guid.NewGuid().ToString("N");
 

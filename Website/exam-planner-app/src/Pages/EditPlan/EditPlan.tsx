@@ -4,6 +4,9 @@ import { useAuth } from "../../api/features/auth/useAuth.ts";
 import { isAdmin } from "../../api/features/auth/roles.ts";
 import { useExams } from "../../api/features/exams/useExams.ts";
 import { useRooms } from "../../api/features/rooms/useRooms.ts";
+import { useTeachers } from "../../api/features/teachers/useTeachers.ts";
+import { useOverlaps } from "../../api/features/overlaps/useOverlaps.ts";
+import { countByDate } from "../../api/features/overlaps/overlapUtils.ts";
 import { useExamPlan } from "../../api/features/calendar/useExamPlan";
 import { EXAM_MONTHS, stepExamMonth, upcomingExamMonth } from "../../api/features/calendar/calendarUtils";
 import type { ExamInput } from "../../api/features/calendar/calendarTypes";
@@ -28,6 +31,11 @@ const EditPlan = () => {
     const { name: monthName, index: month } = EXAM_MONTHS[position];
     const examPlan = useExamPlan(year, month);
     const { plan } = examPlan;
+    const teachers = useTeachers(admin);
+    // Overlap flags are for planners. They are fetched again whenever an exam changes.
+    const { overlaps, error: overlapError } = useOverlaps(
+        admin && plan ? plan.id : null,
+        examPlan.exams.map(exam => `${exam.id}:${exam.rowVersion}`).join());
 
     const step = (by: number) => {
         const next = stepExamMonth(year, position, by);
@@ -78,6 +86,7 @@ const EditPlan = () => {
                             <ul className="cal-legend">
                                 <li>Exam</li>
                                 <li className="weekend">Weekend</li>
+                                {admin && <li className="overlap">Overlap</li>}
                             </ul>
                         </div>
 
@@ -85,6 +94,7 @@ const EditPlan = () => {
                             year={year}
                             month={month}
                             exams={examPlan.exams}
+                            overlapCounts={countByDate(overlaps)}
                             selectedDate={selectedDate}
                             canSelect={plan !== null}
                             onSelect={setSelectedDate}
@@ -105,6 +115,9 @@ const EditPlan = () => {
                         isAdmin={admin}
                         examOptions={examOptions}
                         rooms={rooms}
+                        teachers={teachers}
+                        overlaps={overlaps}
+                        overlapError={overlapError}
                         onSelectDate={setSelectedDate}
                         onCreatePlan={examPlan.createPlan}
                         onSave={saveExam}

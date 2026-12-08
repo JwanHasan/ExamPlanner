@@ -8,19 +8,27 @@ interface CalendarGridProps {
     year: number;
     month: number;
     exams: PlannedExam[];
+    overlapCounts: Map<string, number>;
     selectedDate: string | null;
     canSelect: boolean;
     onSelect: (date: string) => void;
 }
 
-const CalendarGrid = ({ year, month, exams, selectedDate, canSelect, onSelect }: CalendarGridProps) => {
+const CalendarGrid = ({ year, month, exams, overlapCounts, selectedDate, canSelect, onSelect }: CalendarGridProps) => {
     const examsOn = (date: string) => exams.filter(exam => exam.date === date);
 
     const dayCell = (day: CalendarDay) => {
         const dayExams = examsOn(day.date);
+        const overlapCount = overlapCounts.get(day.date) ?? 0;
+        const overlapText = overlapCount === 0 ? "" : `${overlapCount} overlap warning${overlapCount === 1 ? "" : "s"}`;
         const content = (
             <>
                 <span className="cal-day-number">{day.day}</span>
+                {overlapCount > 0 && (
+                    <span className="cal-overlap-mark" title={overlapText}>
+                        <span aria-hidden="true">⚠ </span>{overlapCount}
+                    </span>
+                )}
                 {dayExams.slice(0, MAX_CHIPS).map(exam => (
                     <span key={exam.id} className="cal-exam" title={`${exam.nickname}: ${examDetails(exam)}`}>
                         <span className="cal-exam-time">{exam.startTime}</span> {exam.nickname}
@@ -41,7 +49,7 @@ const CalendarGrid = ({ year, month, exams, selectedDate, canSelect, onSelect }:
                 type="button"
                 className={`cal-day${selected ? " selected" : ""}`}
                 aria-pressed={selected}
-                aria-label={`${formatLongDate(day.date)}, ${dayExams.length} exam${dayExams.length === 1 ? "" : "s"}`}
+                aria-label={`${formatLongDate(day.date)}, ${dayExams.length} exam${dayExams.length === 1 ? "" : "s"}${overlapText ? `, ${overlapText}` : ""}`}
                 onClick={() => onSelect(day.date)}
             >
                 {content}
