@@ -10,8 +10,8 @@ export interface PlannedExam {
     nickname: string;
     courseCode: string;
     courseName: string;
-    roomId: number;
-    roomName: string;
+    roomId: number | null;
+    roomName: string | null;
     campus: string;
 }
 
@@ -26,7 +26,7 @@ export interface ExamInput {
     rowVersion?: string;
 }
 
-// ---------- API (API_CONTRACT.md sections 13 and 15) ----------
+//API
 
 export interface ExamSession {
     id: number;
@@ -36,16 +36,16 @@ export interface ExamSession {
     sessionType: string;
     locked: boolean;
     note: string;
-    startTime: string;
-    endTime: string;
+    startTime: string | null;
+    endTime: string | null;
     groupLabel: string;
     rowVersion: string;
     nickname: string;
     courseId: number;
     courseCode: string;
     courseName: string;
-    roomId: number;
-    roomName: string;
+    roomId: number | null;
+    roomName: string | null;
     campusId: number;
     campus: string;
 }
@@ -66,7 +66,12 @@ export interface Schedule extends ScheduleSummary {
 
 export interface CreateScheduleRequest {
     name: string;
-    examDays: { date: string; type: "Ordinary"; usable: boolean }[];
+
+    examDays: {
+        date: string;
+        type: "Ordinary";
+        usable: boolean;
+    }[];
 }
 
 export interface SessionRequest {
@@ -78,12 +83,12 @@ export interface SessionRequest {
     groupLabel: string;
 }
 
-export interface UpdateSessionRequest extends Partial<SessionRequest> {
+export interface UpdateSessionRequest
+    extends Partial<SessionRequest> {
     rowVersion?: string;
 }
 
-// ---------- Calendar ----------
-
+//Calendar
 export interface ExamMonth {
     name: string;
     index: number;
