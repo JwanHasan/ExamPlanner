@@ -77,7 +77,8 @@ export const useExamPlan = (year: number, month: number) => {
             startTime: toApiTime(exam.startTime),
             endTime: toApiTime(exam.endTime),
             roomId: exam.roomId,
-            groupLabel: exam.groupLabel
+            groupLabel: exam.groupLabel,
+            teacherIds: exam.teacherIds
         };
         if (exam.id === undefined) return addSession(planId, request);
 

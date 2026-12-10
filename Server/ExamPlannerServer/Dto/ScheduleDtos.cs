@@ -33,7 +33,10 @@ public record ExamSessionDto(
     int? RoomId,
     string? RoomName,
     int CampusId,
-    string Campus);
+    string Campus,
+    List<SessionTeacherDto> Teachers);
+
+public record SessionTeacherDto(int Id, string Name);
 
 // ---------- Requests ----------
 
@@ -58,6 +61,7 @@ public class CreateSessionRequest
     public TimeOnly? EndTime { get; set; }
     public int? RoomId { get; set; }
     public string? GroupLabel { get; set; }
+    public List<int>? TeacherIds { get; set; }
 }
 
 public class UpdateSessionRequest
@@ -69,4 +73,7 @@ public class UpdateSessionRequest
     public int? RoomId { get; set; }
     public string? GroupLabel { get; set; }
     public string? RowVersion { get; set; }
+
+    // The teachers of the exam. Left out: they stay as they are. An empty list removes them all.
+    public List<int>? TeacherIds { get; set; }
 }

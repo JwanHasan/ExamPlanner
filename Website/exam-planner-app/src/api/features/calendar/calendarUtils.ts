@@ -2,7 +2,9 @@ import type { CalendarDay, CalendarWeek, ExamMonth, ExamSession, PlannedExam } f
 
 export const EXAM_MONTHS: ExamMonth[] = [
     { name: "January", index: 0 },
-    { name: "June", index: 5 }
+    { name: "February", index: 1 },
+    { name: "June", index: 5 },
+    { name: "August", index: 7 }
 ];
 
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -111,7 +113,8 @@ export const toExam = (session: ExamSession): PlannedExam => ({
     courseName: session.courseName,
     roomId: session.roomId,
     roomName: session.roomName,
-    campus: session.campus
+    campus: session.campus,
+    teachers: session.teachers ?? []
 });
 
 export const examTime = (exam: PlannedExam): string => `${exam.startTime}–${exam.endTime}`;
@@ -120,7 +123,7 @@ export const examPlace = (exam: PlannedExam): string =>
     exam.roomName ? `Room ${exam.roomName}${exam.campus ? ` (${exam.campus})` : ""}` : "No room";
 
 export const examDetails = (exam: PlannedExam): string =>
-    [examTime(exam), examPlace(exam), exam.groupLabel].filter(Boolean).join(" · ");
+    [examTime(exam), examPlace(exam), exam.groupLabel, exam.teachers.map(teacher => teacher.name).join(", ")].filter(Boolean).join(" · ");
 
 export const examsAtTheSameTime = (exams: PlannedExam[], date: string, start: string, end: string, skipId?: number): PlannedExam[] =>
     exams.filter(item => item.id !== skipId && item.date === date && item.startTime < end && start < item.endTime);

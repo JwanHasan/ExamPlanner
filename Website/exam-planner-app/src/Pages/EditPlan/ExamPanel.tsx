@@ -4,7 +4,10 @@ import { examDetails, formatLongDate, formatShortDate, monthBounds, planNameFor 
 import type { ExamInput, PlannedExam, Schedule } from "../../api/features/calendar/calendarTypes";
 import type { useExams } from "../../api/features/exams/useExams.ts";
 import type { useRooms } from "../../api/features/rooms/useRooms.ts";
+import type { useTeachers } from "../../api/features/teachers/useTeachers.ts";
+import type { Overlap } from "../../api/features/overlaps/overlapTypes.ts";
 import ExamForm from "./ExamForm.tsx";
+import OverlapList from "./OverlapList.tsx";
 import PlanForm from "./PlanForm.tsx";
 
 interface ExamPanelProps {
@@ -19,6 +22,9 @@ interface ExamPanelProps {
     isAdmin: boolean;
     examOptions: ReturnType<typeof useExams>;
     rooms: ReturnType<typeof useRooms>;
+    teachers: ReturnType<typeof useTeachers>;
+    overlaps: Overlap[];
+    overlapError: string | null;
     onSelectDate: (date: string | null) => void;
     onCreatePlan: (name: string) => Promise<void>;
     onSave: (exam: ExamInput) => Promise<void>;
@@ -28,7 +34,7 @@ interface ExamPanelProps {
 const ExamPanel = (props: ExamPanelProps) => {
     const {
         year, month, monthName, plan, planLoading, planError, exams, selectedDate, isAdmin,
-        examOptions, rooms, onSelectDate, onCreatePlan, onSave, onRemove
+        examOptions, rooms, teachers, overlaps, overlapError, onSelectDate, onCreatePlan, onSave, onRemove
     } = props;
     const [editingId, setEditingId] = useState<number | null>(null);
     const [savedCount, setSavedCount] = useState(0);
@@ -63,6 +69,17 @@ const ExamPanel = (props: ExamPanelProps) => {
                             {canEdit ? "Choose a weekday in the calendar to add or change exams." : "Choose a day in the calendar to see its exams."}
                         </p>
                         {!canEdit && <p className="cal-note cal-readonly">{readOnlyNote}</p>}
+                        {overlapError && <p className="cal-note">Overlaps could not be checked: {overlapError}</p>}
+                        {overlaps.length > 0 && (
+                            <p className="cal-note cal-warning">
+                                <span aria-hidden="true">⚠ </span>Overlaps on:{" "}
+                                {[...new Set(overlaps.map(overlap => overlap.date))].map(date => (
+                                    <button key={date} type="button" className="cal-link cal-overlap-day" onClick={() => onSelectDate(date)}>
+                                        {formatShortDate(date)}
+                                    </button>
+                                ))}
+                            </p>
+                        )}
 
                         {exams.length > 0 && (
                             <ul className="cal-agenda">
@@ -88,6 +105,7 @@ const ExamPanel = (props: ExamPanelProps) => {
     const { first, last } = monthBounds(year, month);
     const dayExams = exams.filter(exam => exam.date === selectedDate);
     const editing = exams.find(exam => exam.id === editingId);
+    const dayOverlaps = overlaps.filter(overlap => overlap.date === selectedDate);
 
     const remove = async (id: number) => {
         setRemovingId(id);
@@ -143,6 +161,15 @@ const ExamPanel = (props: ExamPanelProps) => {
             )}
             {problem && <p className="via-field-error" role="alert">{problem}</p>}
 
+            {/* Overlaps: information only */}
+            {overlapError && <p className="cal-note">Overlaps could not be checked: {overlapError}</p>}
+            {dayOverlaps.length > 0 && (
+                <section aria-label="Overlaps on this day">
+                    <h3>Overlaps</h3>
+                    <OverlapList key={selectedDate} overlaps={dayOverlaps} />
+                </section>
+            )}
+
             {/* Form */}
             {canEdit ? (
                 <ExamForm
@@ -155,6 +182,8 @@ const ExamPanel = (props: ExamPanelProps) => {
                     plannedExams={exams}
                     examOptions={examOptions}
                     rooms={rooms}
+                    teachers={teachers}
+                    planId={plan.id}
                     onSave={async exam => {
                         await onSave(exam);
                         setEditingId(null);
