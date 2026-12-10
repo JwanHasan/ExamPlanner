@@ -11,8 +11,6 @@ export interface AvailableRoomQuery {
     search?: string;
 }
 
-// ---------- Rooms and campuses (API_CONTRACT.md sections 31 and 32) ----------
-
 export interface Room {
     id: number;
     name: string;
@@ -36,4 +34,22 @@ export interface Campus {
 export interface RoomGroup {
     campus: string;
     rooms: Room[];
+}
+
+//Matching an exam to a room
+export interface RoomMatchingQuery {
+    planningElementId: string;
+    date: string;
+    excludeSessionId?: number;
+}
+
+export interface RoomMatchingData {
+    campusId: number;
+    campus: string;
+    isVirtual: boolean;
+    registeredStudentCount: number;
+    reportedRegistrationCount: number;
+    assignedStudentCount: number | null;
+    rooms: Room[];
+    availableRoomIds: number[];
 }
