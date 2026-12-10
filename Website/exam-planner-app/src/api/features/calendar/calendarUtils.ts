@@ -2,7 +2,9 @@ import type { CalendarDay, CalendarWeek, ExamMonth, ExamSession, PlannedExam } f
 
 export const EXAM_MONTHS: ExamMonth[] = [
     { name: "January", index: 0 },
-    { name: "June", index: 5 }
+    { name: "February", index: 1 },
+    { name: "June", index: 5 },
+    { name: "August", index: 7 }
 ];
 
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
