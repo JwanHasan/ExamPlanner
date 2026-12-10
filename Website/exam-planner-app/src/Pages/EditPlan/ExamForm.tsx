@@ -2,16 +2,20 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { getErrorMessage } from "../../api/errorHandler.ts";
-import {isWeekend} from "../../api/features/calendar/calendarUtils";
+import {isWeekend, toApiTime} from "../../api/features/calendar/calendarUtils";
 import type {ExamInput, PlannedExam} from "../../api/features/calendar/calendarTypes";
 import {examLabel, groupByCity, matchesSearch} from "../../api/features/exams/examUtils.ts";
 import type {useExams} from "../../api/features/exams/useExams.ts";
 import type {useRooms} from "../../api/features/rooms/useRooms.ts";
+import type {useTeachers} from "../../api/features/teachers/useTeachers.ts";
+import {useOverlapPreview} from "../../api/features/overlaps/useOverlaps.ts";
 import {getRoomMatching} from "../../api/features/rooms/roomApi.ts";
 import {matchRooms, roomWarnings} from "../../api/features/rooms/roomMatching.ts";
 import {useRoomMatching} from "../../api/features/rooms/useRoomMatching.ts";
 import RoomForm from "./RoomForm.tsx";
 import RoomMatcher from "./RoomMatcher.tsx";
+import OverlapList from "./OverlapList.tsx";
+import TeacherPicker from "./TeacherPicker.tsx";
 
 const DEFAULT_START = "09:00";
 const DEFAULT_END = "12:00";
@@ -25,6 +29,8 @@ interface ExamFormProps {
     plannedExams: PlannedExam[];
     examOptions: ReturnType<typeof useExams>;
     rooms: ReturnType<typeof useRooms>;
+    teachers: ReturnType<typeof useTeachers>;
+    planId: number;
     onSave: (exam: ExamInput) => Promise<void>;
     onCancel: () => void;
 }
@@ -39,6 +45,8 @@ const ExamForm = (props: ExamFormProps) => {
         plannedExams,
         examOptions,
         rooms,
+        teachers,
+        planId,
         onSave,
         onCancel
     } = props;
@@ -69,6 +77,9 @@ const ExamForm = (props: ExamFormProps) => {
     const [groupLabel, setGroupLabel] =
         useState(exam?.groupLabel ?? "");
 
+    const [chosenTeachers, setChosenTeachers] =
+        useState(exam?.teachers ?? []);
+
     const [addingRoom, setAddingRoom] =
         useState(false);
 
@@ -77,6 +88,25 @@ const ExamForm = (props: ExamFormProps) => {
 
     const [problem, setProblem] =
         useState<string | null>(null);
+
+    //Overlaps this booking would cause
+    const complete = examKey !== "" && examDate >= firstDate && examDate <= lastDate && !isWeekend(examDate)
+        && startTime !== "" && startTime < endTime;
+    const preview = useOverlapPreview(planId, complete
+        ? {
+            sessionId: exam?.id,
+            planningElementId: examKey,
+            examDate,
+            startTime: toApiTime(startTime),
+            endTime: toApiTime(endTime),
+            teacherIds: chosenTeachers.map(teacher => teacher.id)
+        }
+        : null);
+
+    //Other exams on the chosen day, to say who has a booked room
+    const sameDayExams = plannedExams.filter(
+        item => item.date === examDate && item.id !== exam?.id
+    );
 
     //Room matching
     const matching = useRoomMatching(
@@ -197,13 +227,6 @@ const ExamForm = (props: ExamFormProps) => {
             );
         }
 
-        if (matching.data.isVirtual) {
-            return setProblem(
-                "This virtual exam does not need a physical room. " +
-                "Roomless creation requires the schedule API to support it."
-            );
-        }
-
         if (!roomKey) {
             return setProblem(
                 "Choose a room, or add a new one."
@@ -221,14 +244,6 @@ const ExamForm = (props: ExamFormProps) => {
                 excludeSessionId: exam?.id
             });
 
-            if (fresh.isVirtual) {
-                matching.refresh();
-
-                throw new Error(
-                    "This virtual exam no longer requires a physical room."
-                );
-            }
-
             const candidate = matchRooms(
                 fresh,
                 examFormat
@@ -236,18 +251,19 @@ const ExamForm = (props: ExamFormProps) => {
                 item => String(item.room.id) === roomKey
             );
 
-            if (!candidate || !candidate.available) {
+            if (!candidate) {
                 matching.refresh();
 
                 throw new Error(
-                    "The selected room is no longer available " +
-                    "on this date. Choose another room."
+                    "The selected room no longer exists. Choose another room."
                 );
             }
 
+            //Booked, wrong campus or too small: the planner is told and decides.
             const warnings = roomWarnings(
                 candidate,
-                fresh
+                fresh,
+                sameDayExams
             );
 
             if (
@@ -269,6 +285,7 @@ const ExamForm = (props: ExamFormProps) => {
                 endTime,
                 roomId: candidate.room.id,
                 groupLabel: groupLabel.trim(),
+                teacherIds: chosenTeachers.map(teacher => teacher.id),
                 rowVersion: exam?.rowVersion
             });
         } catch (error) {
@@ -487,6 +504,7 @@ const ExamForm = (props: ExamFormProps) => {
                 key={examKey}
                 matching={matching}
                 examFormat={examFormat}
+                sameDayExams={sameDayExams}
                 groupLabel={groupLabel}
                 roomKey={roomKey}
                 onChange={value => {
@@ -495,15 +513,6 @@ const ExamForm = (props: ExamFormProps) => {
                 }}
                 disabled={busy}
             />
-
-            {matching.data?.isVirtual && (
-                <p className="cal-note cal-warning">
-                    The current schedule API requires a room
-                    for new sessions. Virtual exams cannot be
-                    saved from this room-matching form until
-                    roomless scheduling is supported.
-                </p>
-            )}
 
             {rooms.error && (
                 <p
@@ -528,7 +537,7 @@ const ExamForm = (props: ExamFormProps) => {
                     }}
                     onCancel={() => setAddingRoom(false)}
                 />
-            ) : matching.data && !matching.data.isVirtual && (
+            ) : matching.data && (
                 <button
                     type="button"
                     className="cal-link"
@@ -543,6 +552,20 @@ const ExamForm = (props: ExamFormProps) => {
                     Add a new room
                 </button>
             )}
+
+            {/* ---------- Teachers ---------- */}
+            <TeacherPicker selected={chosenTeachers} onChange={setChosenTeachers} teachers={teachers} />
+
+            {/* Overlaps this booking would cause: information only, the button below stays usable */}
+            <div aria-live="polite">
+                {preview.failed && <p className="cal-note">Overlaps could not be checked. You can still save.</p>}
+                {preview.overlaps.length > 0 && (
+                    <>
+                        <p className="cal-note">This booking overlaps. You can still save it.</p>
+                        <OverlapList overlaps={preview.overlaps} />
+                    </>
+                )}
+            </div>
 
             {/* ---------- Errors ---------- */}
             {problem && (
@@ -572,7 +595,6 @@ const ExamForm = (props: ExamFormProps) => {
                         busy ||
                         matching.loading ||
                         !matching.data ||
-                        matching.data.isVirtual ||
                         !roomKey
                     }
                 >

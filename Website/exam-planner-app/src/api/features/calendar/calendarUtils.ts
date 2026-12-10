@@ -2,7 +2,9 @@ import type {CalendarDay, CalendarWeek, ExamMonth, ExamSession, PlannedExam} fro
 
 export const EXAM_MONTHS: ExamMonth[] = [
     { name: "January", index: 0 },
-    { name: "June", index: 5 }
+    { name: "February", index: 1 },
+    { name: "June", index: 5 },
+    { name: "August", index: 7 }
 ];
 
 export const WEEKDAYS = [
@@ -275,7 +277,8 @@ export const toExam = (
     courseName: session.courseName,
     roomId: session.roomId,
     roomName: session.roomName,
-    campus: session.campus
+    campus: session.campus,
+    teachers: session.teachers ?? []
 });
 
 export const examTime = (
@@ -296,16 +299,8 @@ export const examPlace = (
         }`
         : "No room";
 
-export const examDetails = (
-    exam: PlannedExam
-): string =>
-    [
-        examTime(exam),
-        examPlace(exam),
-        exam.groupLabel
-    ]
-        .filter(Boolean)
-        .join(" · ");
+export const examDetails = (exam: PlannedExam): string =>
+    [examTime(exam), examPlace(exam), exam.groupLabel, exam.teachers.map(teacher => teacher.name).join(", ")].filter(Boolean).join(" · ");
 
 export const examsAtTheSameTime = (
     exams: PlannedExam[],

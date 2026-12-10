@@ -13,6 +13,12 @@ export interface PlannedExam {
     roomId: number | null;
     roomName: string | null;
     campus: string;
+    teachers: SessionTeacher[];
+}
+
+export interface SessionTeacher {
+    id: number;
+    name: string;
 }
 
 export interface ExamInput {
@@ -23,6 +29,7 @@ export interface ExamInput {
     endTime: string;
     roomId: number;
     groupLabel: string;
+    teacherIds: number[];
     rowVersion?: string;
 }
 
@@ -48,6 +55,7 @@ export interface ExamSession {
     roomName: string | null;
     campusId: number;
     campus: string;
+    teachers: SessionTeacher[];
 }
 
 export interface ScheduleSummary {
@@ -81,6 +89,7 @@ export interface SessionRequest {
     endTime: string;
     roomId: number;
     groupLabel: string;
+    teacherIds: number[];
 }
 
 export interface UpdateSessionRequest

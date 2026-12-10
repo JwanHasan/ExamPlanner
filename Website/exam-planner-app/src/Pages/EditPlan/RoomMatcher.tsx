@@ -8,10 +8,14 @@ import {
 import type {
     useRoomMatching
 } from "../../api/features/rooms/useRoomMatching.ts";
+import type {
+    PlannedExam
+} from "../../api/features/calendar/calendarTypes.ts";
 
 interface RoomMatcherProps {
     matching: ReturnType<typeof useRoomMatching>;
     examFormat: string;
+    sameDayExams: PlannedExam[];
     groupLabel: string;
     roomKey: string;
     onChange: (roomKey: string) => void;
@@ -21,6 +25,7 @@ interface RoomMatcherProps {
 const RoomMatcher = ({
                          matching,
                          examFormat,
+                         sameDayExams,
                          groupLabel,
                          roomKey,
                          onChange,
@@ -71,15 +76,6 @@ const RoomMatcher = ({
 
     const data = matching.data;
 
-    if (data.isVirtual) {
-        return (
-            <p className="cal-note">
-                This exam belongs to a virtual campus and
-                does not require a physical room.
-            </p>
-        );
-    }
-
     const seats = requiredSeats(data);
 
     const preference =
@@ -105,9 +101,10 @@ const RoomMatcher = ({
         item =>
             String(item.room.id) === roomKey ||
             (
-                (otherCampuses || item.sameCampus) &&
+                (data.isVirtual || otherCampuses || item.sameCampus) &&
 
                 (
+                    data.isVirtual ||
                     includeSmallRooms ||
                     item.enoughCapacity !== false
                 ) &&
@@ -128,6 +125,13 @@ const RoomMatcher = ({
             aria-label="Match exam to room"
         >
             <strong>Match exam to room</strong>
+
+            {data.isVirtual && (
+                <p className="cal-note">
+                    This exam belongs to a virtual campus and does not need
+                    a physical room. The system still asks for one, so pick any.
+                </p>
+            )}
             
             <p className="cal-note">
                 Exam campus: {data.campus}
@@ -180,8 +184,8 @@ const RoomMatcher = ({
                 </p>
             )}
             <p className="cal-note">
-                Rooms booked on the selected date cannot
-                be selected.
+                Booked rooms can still be selected.
+                You will see a warning.
             </p>
 
             {/* Room search */}
@@ -240,8 +244,8 @@ const RoomMatcher = ({
                 >
                     <option value="">
                         {
-                            selectableCount === 0
-                                ? "No available rooms match"
+                            visible.length === 0
+                                ? "No rooms match"
                                 : "Choose a room"
                         }
                     </option>
@@ -257,7 +261,6 @@ const RoomMatcher = ({
                         <option
                             key={item.room.id}
                             value={String(item.room.id)}
-                            disabled={!item.available}
                         >
                             {item.room.name}
                             {" · "}
@@ -288,19 +291,13 @@ const RoomMatcher = ({
             </label>
 
             <p className="cal-note" role="status">
-                {selectableCount} selectable room(s).
+                {selectableCount} free room(s) on this date.
             </p>
 
-            {selected && !selected.available && (
-                <p className="cal-note cal-warning">
-                    This room is already booked.
-                    Choose another room.
-                </p>
-            )}
 
             {
                 selected &&
-                roomWarnings(selected, data).map(warning => (
+                roomWarnings(selected, data, sameDayExams).map(warning => (
                     <p
                         key={warning}
                         className="cal-note cal-warning"

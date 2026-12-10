@@ -100,6 +100,7 @@ public class AccessTierTests(ApiFactory factory) : IClassFixture<ApiFactory>
         { "GET",    "/campuses",                                       401, 200, 200, 403 },
         { "GET",    "/exams",                                          401, 200, 200, 403 },
         { "GET",    "/rooms/available",                               401, 200, 200, 403 },
+        { "GET",    "/rooms",                                          401, 200, 200, 403 },
         { "GET",    "/schedules",                                      401, 200, 200, 403 },
         { "GET",    "/schedules/current",                             401, 404, 404, 403 },
         { "GET",    "/schedules/999999",                              401, 404, 404, 403 },
@@ -117,6 +118,8 @@ public class AccessTierTests(ApiFactory factory) : IClassFixture<ApiFactory>
         { "GET",    "/students/999999",                                 401, 404, 404, 403 },
         { "DELETE", "/students/999999",                                 401, 404, 403, 403 },
         { "GET",    "/students/me",                                     401, 403, 403, 200 },
+        { "GET",    "/teachers",                                       401, 200, 403, 403 },
+        { "GET",    "/schedules/999999/overlaps",                    401, 404, 403, 403 },
     };
 
     [Theory]
@@ -145,6 +148,17 @@ public class AccessTierTests(ApiFactory factory) : IClassFixture<ApiFactory>
         {
             using var client = await ClientAsync(email);
             var response = await client.PostAsJsonAsync("/api/v1/schedules", new { });
+            Assert.Equal(expected, response.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task AddingARoom_IsForPlannersOnly()
+    {
+        foreach (var (email, expected) in new[] { ((string?)null, HttpStatusCode.Unauthorized), (ApiFactory.TeacherEmail, HttpStatusCode.Forbidden), (ApiFactory.StudentEmail, HttpStatusCode.Forbidden) })
+        {
+            using var client = await ClientAsync(email);
+            var response = await client.PostAsJsonAsync("/api/v1/rooms", new { });
             Assert.Equal(expected, response.StatusCode);
         }
     }

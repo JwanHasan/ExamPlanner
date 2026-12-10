@@ -1,3 +1,5 @@
+import {examTime} from "../calendar/calendarUtils.ts";
+import type {PlannedExam} from "../calendar/calendarTypes.ts";
 import type {
     Room,
     RoomMatchingData
@@ -52,10 +54,6 @@ export const matchRooms = (
     data: RoomMatchingData,
     examFormat: string
 ): RoomCandidate[] => {
-    if (data.isVirtual) {
-        return [];
-    }
-
     const availableIds = new Set(
         data.availableRoomIds
     );
@@ -125,9 +123,28 @@ export const matchRooms = (
 
 export const roomWarnings = (
     candidate: RoomCandidate,
-    data: RoomMatchingData
+    data: RoomMatchingData,
+    sameDayExams: PlannedExam[]
 ): string[] => {
     const warnings: string[] = [];
+
+    if (!candidate.available) {
+        const bookings = sameDayExams
+            .filter(exam => exam.roomId === candidate.room.id)
+            .map(exam => `${examTime(exam)} for ${exam.nickname}`);
+
+        warnings.push(
+            bookings.length > 0
+                ? `${candidate.room.name} is already booked on this date: ${bookings.join(", ")}.`
+                : `${candidate.room.name} is already booked on this date.`
+        );
+    }
+
+    //A virtual exam needs no seats and has no physical campus to match.
+    if (data.isVirtual) {
+        return warnings;
+    }
+
 
     const seats = requiredSeats(data);
 

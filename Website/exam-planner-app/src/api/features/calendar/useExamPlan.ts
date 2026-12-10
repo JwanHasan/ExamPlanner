@@ -150,7 +150,8 @@ export const useExamPlan = (
             planningElementId: exam.planningElementId,
             examDate: exam.date,
             roomId: exam.roomId,
-            groupLabel: exam.groupLabel
+            groupLabel: exam.groupLabel,
+            teacherIds: exam.teacherIds
         };
 
         // New sessions currently require both times.
