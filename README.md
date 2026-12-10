@@ -291,11 +291,12 @@ decides what to do from `code`. The full contract is in [`Docs/API_CONTRACT.md`]
 | `GET /students/me` | Student | The logged-in student and their own enrollments |
 | `DELETE /students/{id}` | Admin | Delete a student, their enrollments and their account |
 | `GET /rooms`, `GET /rooms/available` | Admin, Teacher | All rooms; the rooms that are free on a date |
+| `GET /rooms/matching?planningElementId=&date=` | Admin, Teacher | For one exam on one day: its campus, how many students it has, whether it is online, and which rooms are free (`excludeSessionId` when editing) |
 | `POST /rooms` | Admin | Add a room (`{ "name", "capacity", "campusId" }`) |
 | `GET /teachers`, `POST /teachers` | Admin | List teachers; add one (`{ "name", "email" }`, no password) |
 | `GET /schedules/{id}/overlaps` | Admin | Who is booked more than once on a day |
 | `POST /schedules/{id}/overlaps/preview` | Admin | The same for a booking that is not saved yet |
-| `POST`, `PATCH /schedules/{id}/sessions` | Admin | Now also accept `teacherIds` |
+| `POST`, `PATCH /schedules/{id}/sessions` | Admin | Accept `teacherIds`. An online exam can be saved without `roomId`; `"removeRoom": true` on `PATCH` takes its room away |
 
 ## Database
 

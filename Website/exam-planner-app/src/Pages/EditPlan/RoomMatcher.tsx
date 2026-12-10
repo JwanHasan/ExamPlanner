@@ -128,8 +128,8 @@ const RoomMatcher = ({
 
             {data.isVirtual && (
                 <p className="cal-note">
-                    This exam belongs to a virtual campus and does not need
-                    a physical room. The system still asks for one, so pick any.
+                    This exam is online, so it does not need a room.
+                    You can leave the room empty.
                 </p>
             )}
             
@@ -244,9 +244,11 @@ const RoomMatcher = ({
                 >
                     <option value="">
                         {
-                            visible.length === 0
-                                ? "No rooms match"
-                                : "Choose a room"
+                            data.isVirtual
+                                ? "No room"
+                                : visible.length === 0
+                                    ? "No rooms match"
+                                    : "Choose a room"
                         }
                     </option>
 

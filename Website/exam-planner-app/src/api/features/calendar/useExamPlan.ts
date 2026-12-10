@@ -184,6 +184,7 @@ export const useExamPlan = (
                 {
                     ...request,
                     ...times,
+                    removeRoom: exam.roomId === null,
                     rowVersion: exam.rowVersion
                 }
             );

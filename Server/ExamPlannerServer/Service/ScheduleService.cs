@@ -88,13 +88,16 @@ public class ScheduleService(AppDbContext db) : IScheduleService
 
     public async Task<ExamSessionDto> AddSessionAsync(int scheduleId, CreateSessionRequest request)
     {
-        if (request.PlanningElementId is null || request.ExamDate is null || request.StartTime is null || request.EndTime is null || request.RoomId is null)
-            throw BadRequest("Choose an exam, a date, a start and end time and a room.");
+        if (request.PlanningElementId is null || request.ExamDate is null || request.StartTime is null || request.EndTime is null)
+            throw BadRequest("Choose an exam, a date and a start and end time.");
 
         CheckTimes(request.StartTime.Value, request.EndTime.Value);
         await CheckEditableAsync(scheduleId);
         await CheckExamDayAsync(scheduleId, request.ExamDate.Value);
-        var campusId = await CampusOfRoomAsync(request.RoomId.Value);
+        // A session takes place at the campus of its room. Only an online exam can do without one.
+        var campusId = request.RoomId is int newRoomId
+            ? await CampusOfRoomAsync(newRoomId)
+            : await CampusOfOnlineExamAsync(request.PlanningElementId.Value);
         var teacherIds = await CheckTeachersAsync(request.TeacherIds);
         var examId = await ExamOfElementAsync(request.PlanningElementId.Value);
 
@@ -104,7 +107,7 @@ public class ScheduleService(AppDbContext db) : IScheduleService
         {
             AsseessmenEventId = examId,
             ScheduleId = scheduleId,
-            RoomId = request.RoomId.Value,
+            RoomId = request.RoomId,
             CampusId = campusId,
             Date = request.ExamDate.Value,
             StartTime = request.StartTime.Value,
@@ -127,13 +130,16 @@ public class ScheduleService(AppDbContext db) : IScheduleService
     public async Task<ExamSessionDto> UpdateSessionAsync(int scheduleId, int sessionId, UpdateSessionRequest request)
     {
         if (request.PlanningElementId is null && request.ExamDate is null && request.StartTime is null && request.EndTime is null
-            && request.RoomId is null && request.GroupLabel is null && request.TeacherIds is null)
-            throw BadRequest("Nothing to change: send a planningElementId, examDate, startTime, endTime, roomId, groupLabel or teacherIds.");
+            && request.RoomId is null && request.RemoveRoom != true && request.GroupLabel is null && request.TeacherIds is null)
+            throw BadRequest("Nothing to change: send a planningElementId, examDate, startTime, endTime, roomId, removeRoom, groupLabel or teacherIds.");
+
+        var removeRoom = request.RemoveRoom == true;
+        if (removeRoom && request.RoomId is not null) throw BadRequest("Send a roomId or removeRoom, not both.");
 
         await CheckEditableAsync(scheduleId);
         var current = await db.ExamSession.AsNoTracking()
                           .Where(x => x.Id == sessionId && x.ScheduleId == scheduleId)
-                          .Select(x => new { x.AsseessmenEventId, x.Date, x.StartTime, x.EndTime, x.RoomId, x.CampusId, x.GroupLabel, x.RowVersion })
+                          .Select(x => new { x.AsseessmenEventId, x.Date, x.StartTime, x.EndTime, x.RoomId, x.CampusId, x.GroupLabel, x.RowVersion, x.AssessmentEvent.PlanningElementId })
                           .FirstOrDefaultAsync()
                       ?? throw SessionNotFound(scheduleId, sessionId);
         if (request.RowVersion is not null && request.RowVersion != current.RowVersion) throw SessionChanged();
@@ -141,7 +147,8 @@ public class ScheduleService(AppDbContext db) : IScheduleService
         var date = request.ExamDate ?? current.Date;
         var start = request.StartTime ?? current.StartTime;
         var end = request.EndTime ?? current.EndTime;
-        var roomId = request.RoomId ?? current.RoomId;
+        var roomId = removeRoom ? null : request.RoomId ?? current.RoomId;
+        var elementId = request.PlanningElementId ?? current.PlanningElementId;
         var groupLabel = request.GroupLabel?.Trim() ?? current.GroupLabel;
 
         if (start is TimeOnly startTime &&
@@ -151,6 +158,10 @@ public class ScheduleService(AppDbContext db) : IScheduleService
         }
         if (request.ExamDate is not null) await CheckExamDayAsync(scheduleId, date);
         var campusId = request.RoomId is int requestedRoomId ? await CampusOfRoomAsync(requestedRoomId) : current.CampusId;
+        // Taking the room away, or changing which exam a session without a room is for,
+        // is only allowed when the exam is online.
+        if (roomId is null && (removeRoom || elementId != current.PlanningElementId))
+            campusId = await CampusOfOnlineExamAsync(elementId);
         var teacherIds = await CheckTeachersAsync(request.TeacherIds);
         var examId = request.PlanningElementId is null ? current.AsseessmenEventId : await ExamOfElementAsync(request.PlanningElementId.Value);
         var rowVersion = NewRowVersion();
@@ -296,6 +307,21 @@ public class ScheduleService(AppDbContext db) : IScheduleService
             .Select(r => (int?)r.CampusId)
             .FirstOrDefaultAsync()
         ?? throw new ApiException(StatusCodes.Status404NotFound, ErrorCodes.RoomNotFound, $"Room {roomId} does not exist.");
+
+    private async Task<int> CampusOfOnlineExamAsync(Guid planningElementId)
+    {
+        var element = await db.PlanningEducationElement.AsNoTracking()
+                          .Where(e => e.Id == planningElementId)
+                          .Select(e => new { e.CampusId, e.Campus.IsVirtual, e.ActivityOffering })
+                          .FirstOrDefaultAsync()
+                      ?? throw new ApiException(StatusCodes.Status404NotFound, ErrorCodes.PlanningElementNotFound,
+                          $"Planning element {planningElementId} does not exist. Import the planning-element export first.");
+
+        if (!VirtualExams.IsVirtual(element.IsVirtual, element.ActivityOffering))
+            throw BadRequest("Choose a room. Only an online exam can be planned without one.");
+
+        return element.CampusId;
+    }
 
     // ---------- Helpers ----------
 
