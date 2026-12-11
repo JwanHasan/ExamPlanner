@@ -71,6 +71,10 @@ public class UpdateSessionRequest
     public TimeOnly? StartTime { get; set; }
     public TimeOnly? EndTime { get; set; }
     public int? RoomId { get; set; }
+
+    // A left-out roomId means "unchanged", so taking the room away (online exams only) needs its own field.
+    public bool? RemoveRoom { get; set; }
+
     public string? GroupLabel { get; set; }
     public string? RowVersion { get; set; }
 
