@@ -188,13 +188,13 @@ const ImportPage = () => {
                                 « Import another file
                             </button>
                             <button type="button" className="via-button via-button-large" onClick={() => navigate("/Main")}>
-                                Back to main page »
+                                Back to main menu »
                             </button>
                         </>
                     ) : (
                         <>
                             <button type="button" className="via-button-secondary" onClick={() => navigate("/Main")} disabled={busy}>
-                                « Main page
+                                « Main menu
                             </button>
                             <button type="button" className="via-button via-button-large" onClick={startImport} disabled={!file || busy}>
                                 {busy ? "Importing" : "Import »"}

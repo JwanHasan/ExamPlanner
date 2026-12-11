@@ -7,6 +7,7 @@ import type { useRooms } from "../../api/features/rooms/useRooms.ts";
 import type { useTeachers } from "../../api/features/teachers/useTeachers.ts";
 import type { Overlap } from "../../api/features/overlaps/overlapTypes.ts";
 import ExamForm from "./ExamForm.tsx";
+import ExamNote from "./ExamNote.tsx";
 import OverlapList from "./OverlapList.tsx";
 import PlanForm from "./PlanForm.tsx";
 
@@ -29,12 +30,13 @@ interface ExamPanelProps {
     onCreatePlan: (name: string) => Promise<void>;
     onSave: (exam: ExamInput) => Promise<void>;
     onRemove: (id: number) => Promise<void>;
+    onSaveNote: (exam: PlannedExam, note: string) => Promise<void>;
 }
 
 const ExamPanel = (props: ExamPanelProps) => {
     const {
         year, month, monthName, plan, planLoading, planError, exams, selectedDate, isAdmin,
-        examOptions, rooms, teachers, overlaps, overlapError, onSelectDate, onCreatePlan, onSave, onRemove
+        examOptions, rooms, teachers, overlaps, overlapError, onSelectDate, onCreatePlan, onSave, onRemove, onSaveNote
     } = props;
     const [editingId, setEditingId] = useState<number | null>(null);
     const [savedCount, setSavedCount] = useState(0);
@@ -43,8 +45,8 @@ const ExamPanel = (props: ExamPanelProps) => {
 
     const canEdit = isAdmin && plan !== null && !plan.approved;
     const readOnlyNote = plan?.approved
-        ? "This exam plan is approved and can no longer be changed."
-        : "Only exam planners can change the plan.";
+        ? "This exam plan is approved and can no longer be changed. Notes on exams can still be added."
+        : "Only exam planners can change the plan. You can add a note to any exam.";
 
     // ---------- Month overview ----------
 
@@ -138,6 +140,7 @@ const ExamPanel = (props: ExamPanelProps) => {
                                 <strong>{exam.nickname}</strong>
                                 {exam.courseName && <span>{exam.courseName}</span>}
                                 <span>{examDetails(exam)}</span>
+                                <ExamNote exam={exam} onSave={onSaveNote} />
                             </div>
                             {canEdit && (
                                 <>

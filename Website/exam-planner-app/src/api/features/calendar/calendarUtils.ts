@@ -278,7 +278,8 @@ export const toExam = (
     roomId: session.roomId,
     roomName: session.roomName,
     campus: session.campus,
-    teachers: session.teachers ?? []
+    teachers: session.teachers ?? [],
+    note: session.note ?? ""
 });
 
 export const examTime = (

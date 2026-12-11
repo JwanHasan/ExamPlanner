@@ -14,6 +14,7 @@ export interface PlannedExam {
     roomName: string | null;
     campus: string;
     teachers: SessionTeacher[];
+    note: string;
 }
 
 export interface SessionTeacher {

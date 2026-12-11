@@ -57,12 +57,42 @@
   text-decoration: none;
 }
 
+.via-brand span {
+  white-space: nowrap;
+}
+
 .via-brand img {
   width: 44px;
   height: 44px;
 }
 
+.via-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.via-logout {
+  flex: none;
+  min-height: 32px;
+  padding: 4px 14px;
+  border: 1px solid rgba(28, 33, 29, 0.45);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ep-dark);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.via-logout:hover {
+  background: rgba(255, 255, 255, 0.4);
+}
+
 .via-user {
+  min-width: 0;
   max-width: 40vw;
   padding: 3px 10px;
   overflow: hidden;
@@ -233,5 +263,11 @@
   .via-actions {
     flex-direction: column-reverse;
     align-items: stretch;
+  }
+}
+
+@media (max-width: 480px) {
+  .via-user {
+    display: none;
   }
 }

@@ -1,7 +1,7 @@
 # Exam Planner API Contract
  
 **Version:** 1.1  
-**Changes in 1.1:** exams implemented with extra fields (section 9), rooms and free rooms (section 31), campuses (section 32), adding and removing exam sessions (13.5 and 15.2), start and end times, group label and row version on sessions, and optional fields on schedules and sessions. Nothing from 1.0 was renamed or removed.  
+**Changes in 1.1:** exams implemented with extra fields (section 9), rooms and free rooms (section 31), campuses (section 32), adding and removing exam sessions (13.5 and 15.2), start and end times, group label and row version on sessions, optional fields on schedules and sessions, the three roles (5.3), a student's own exams (8.3) and the exam note on sessions (24.4). Nothing from 1.0 was renamed or removed.  
 **Status:** Draft / team-review baseline  
 **API base path:** `/api/v1`  
 **Primary transport:** HTTPS  
@@ -226,7 +226,7 @@ Authenticates a user with VIA email/password credentials and returns a JWT acces
 - Passwords must not be returned by the API.
 - If the project stores credentials locally, passwords must not be stored as plain text.
 - Current use-case documentation explicitly requires Admin login.
-- Backlog/project notes also refer to Teacher access, but the final authentication model for Teacher is still `TBD`.
+- Teachers and students log in the same way. What each role may do is in 5.3.
 
 ---
 
@@ -253,6 +253,25 @@ Returns the authenticated user's basic identity/role so the frontend can restore
 | Status | Code |
 |---|---|
 | `401` | `UNAUTHORIZED` |
+
+---
+
+## 5.3 Roles (since 1.1)
+
+The login token carries one role: `Admin` (the exam planner), `Teacher` or `Student`. Every endpoint checks it; a logged-in user without the right role gets `403 FORBIDDEN`.
+
+What each role can do with exams:
+
+| | Admin | Teacher | Student |
+|---|---|---|---|
+| See the exam plans and every exam in them: `GET /schedules`, `GET /schedules/current`, `GET /schedules/{id}`, `GET /exams` | yes | yes | no |
+| Create a plan, and add, move, change or remove exams: `POST /schedules`, `POST /schedules/{id}/sessions`, `PATCH` and `DELETE /schedules/{id}/sessions/{sessionId}` | yes | no | no |
+| Write or delete the note on an exam: `PUT` and `DELETE /planning-elements/{id}/note` | yes | yes | no |
+| See their own exams: `GET /students/me/exams` (8.3) | no | no | yes |
+
+The note is how teachers comment on an exam. There is one note per exam, shared by everyone who can see it, and it is shown on every session of that exam (24.4). Students never see notes.
+
+Outside exams: the Admin can do everything; a Teacher can read the imported data (courses, planning elements, students, rooms, campuses) but not change it; a Student can only read their own information (`GET /students/me` and 8.3).
 
 ---
 
@@ -416,6 +435,56 @@ Student names and VIA IDs are privacy-sensitive data. They must never appear in 
 | Status | Code |
 |---|---|
 | `404` | `STUDENT_NOT_FOUND` |
+
+---
+
+## 8.3 Get my exams (since 1.1)
+
+### `GET /api/v1/students/me/exams`
+
+The logged-in student's own exams, read-only. It takes no id, so a student can never ask for somebody else's exams.
+
+**Authentication required:** Yes  
+**Required role:** Student
+
+### `200 OK`
+
+```json
+[
+  {
+    "sessionId": 31,
+    "scheduleId": 7,
+    "planName": "January 2027 Exam Plan",
+    "planApproved": false,
+    "examDate": "2027-01-14",
+    "startTime": "09:00:00",
+    "endTime": "12:00:00",
+    "groupLabel": "Group A",
+    "planningElementId": "6f1c2a8e-0d4b-4b5e-9a57-2c6b1f0e9d11",
+    "nickname": "IT-ADS1-A25",
+    "courseCode": "ADS1",
+    "courseName": "Algoritmer og datastrukturer",
+    "roomName": "C05.16",
+    "campus": "Horsens"
+  }
+]
+```
+
+### Notes
+
+- Only exams of planning elements the student is enrolled in (from the Opslagsark import).
+- For each month only the newest exam plan counts: the same plan the calendar shows for that month. `planApproved` is `false` while that plan is a draft, so dates can still change.
+- `startTime`, `endTime` and `roomName` are `null` when they have not been decided yet.
+- Teacher notes are left out.
+- Sorted by date, then start time.
+
+### Errors
+
+| Status | Code | Meaning |
+|---|---|---|
+| `401` | `UNAUTHORIZED` | Not logged in |
+| `403` | `FORBIDDEN` | The user is not a student |
+| `404` | `STUDENT_NOT_FOUND` | The account has no student record |
 
 ---
 
@@ -1576,7 +1645,9 @@ These are shared shapes that frontend and backend should agree on. They may be i
 }
 ```
 
-Since 1.1 a session also contains `planningElementId`, `startTime`, `endTime`, `groupLabel`, `rowVersion`, `nickname`, `courseId`, `courseCode`, `courseName`, `roomId`, `roomName`, `campusId` and `campus` (see 13.5).
+Since 1.1 a session also contains `planningElementId`, `startTime`, `endTime`, `groupLabel`, `rowVersion`, `nickname`, `courseId`, `courseCode`, `courseName`, `roomId`, `roomName`, `campusId` and `campus` (see 13.5), and `teachers`, the exam's teachers as a list of `{ "id", "name" }`.
+
+`note` is the teacher note on the exam, the text written with `PUT /planning-elements/{id}/note` (5.3). It belongs to the exam, so every session of the same exam shows the same note; it is `""` when there is none.
 
 ## 24.5 `StudentExamAssignment`
 

@@ -389,6 +389,64 @@ button.cal-day:hover {
   color: var(--ep-wine);
 }
 
+/* ---------- Exam notes ---------- */
+
+.cal-exam-note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.cal-exam-note-text {
+  align-self: stretch;
+  margin: 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--via-grey);
+  background: #f1f2f3;
+  color: var(--via-heading);
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cal-exam-note .cal-link {
+  font-size: 14px;
+}
+
+.cal-note-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.cal-note-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #b9bdc1;
+  border-radius: 2px;
+  background: #ffffff;
+  color: var(--via-heading);
+  font: inherit;
+  font-size: 15px;
+  resize: vertical;
+}
+
+.cal-note-form textarea:focus {
+  border-color: var(--via-green);
+  outline: 2px solid var(--via-green);
+  outline-offset: -1px;
+}
+
+.cal-note-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--via-muted);
+}
+
 /* ---------- Form ---------- */
 
 .cal-form {

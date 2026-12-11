@@ -311,7 +311,7 @@ public class ScheduleService(AppDbContext db) : IScheduleService
                 x.Date,
                 "Ordinary",
                 x.LockDate,
-                "",
+                x.AssessmentEvent.Note,
                 x.StartTime,
                 x.EndTime,
                 x.GroupLabel,
