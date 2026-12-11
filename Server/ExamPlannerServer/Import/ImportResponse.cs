@@ -22,4 +22,4 @@ public class ImportResponse
     public List<ImportIssue> Issues { get; set; } = new();
 }
 
-public class ImportFileException(string message) : Exception(message);
+public class ImportFileException(string message) : Exception(message); 

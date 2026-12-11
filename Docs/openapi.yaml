@@ -224,6 +224,31 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /students/me/exams:
+    get:
+      tags:
+        - Students
+      summary: Get my exams (since 1.1, students only)
+      description: >
+        The logged-in student's own exams, read-only: only planning elements they are enrolled in, and for
+        each month only the newest exam plan (the one the calendar shows). Teacher notes are left out.
+      operationId: getMyExams
+      responses:
+        "200":
+          description: The student's exams, sorted by date and start time
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MyExam"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /exams:
     get:
       tags:
@@ -1648,6 +1673,71 @@ components:
           items:
             $ref: "#/components/schemas/ExamDayInput"
 
+    MyExam:
+      type: object
+      required:
+        - sessionId
+        - scheduleId
+        - planName
+        - planApproved
+        - examDate
+        - groupLabel
+        - planningElementId
+        - nickname
+        - courseCode
+        - courseName
+        - campus
+      properties:
+        sessionId:
+          type: integer
+          example: 31
+        scheduleId:
+          type: integer
+          example: 7
+        planName:
+          type: string
+          example: January 2027 Exam Plan
+        planApproved:
+          type: boolean
+          description: False while the plan is a draft, so dates can still change
+          example: false
+        examDate:
+          type: string
+          format: date
+          example: "2027-01-14"
+        startTime:
+          type: string
+          nullable: true
+          description: HH:mm:ss, null when not decided yet
+          example: "09:00:00"
+        endTime:
+          type: string
+          nullable: true
+          example: "12:00:00"
+        groupLabel:
+          type: string
+          example: Group A
+        planningElementId:
+          type: string
+          format: uuid
+          example: 6f1c2a8e-0d4b-4b5e-9a57-2c6b1f0e9d11
+        nickname:
+          type: string
+          example: IT-ADS1-A25
+        courseCode:
+          type: string
+          example: ADS1
+        courseName:
+          type: string
+          example: Algoritmer og datastrukturer
+        roomName:
+          type: string
+          nullable: true
+          example: C05.16
+        campus:
+          type: string
+          example: Horsens
+
     ExamSession:
       type: object
       required:
@@ -1681,6 +1771,9 @@ components:
         note:
           type: string
           nullable: true
+          description: >
+            Since 1.1: the teacher note on the exam (PUT /planning-elements/{id}/note). Every session of the
+            same exam shows the same note; empty when there is none.
           example: ""
         startTime:
           type: string

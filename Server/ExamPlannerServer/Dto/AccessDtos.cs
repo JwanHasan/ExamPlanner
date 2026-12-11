@@ -27,6 +27,24 @@ public record StudentDto(int Id, string ViaId, string Name, int AttemptNo);
 // What a student sees about themselves.
 public record MyStudentDto(int Id, string ViaId, string Name, int AttemptNo, List<MyEnrollmentDto> Enrollments);
 
+// One exam of the logged-in student (GET /api/v1/students/me/exams), from the exam plan the calendar shows for
+// that month. Teacher notes are not the student's information, so they are left out.
+public record MyExamDto(
+    int SessionId,
+    int ScheduleId,
+    string PlanName,
+    bool PlanApproved,
+    DateOnly ExamDate,
+    TimeOnly? StartTime,
+    TimeOnly? EndTime,
+    string GroupLabel,
+    Guid PlanningElementId,
+    string Nickname,
+    string CourseCode,
+    string CourseName,
+    string? RoomName,
+    string Campus);
+
 public record MyEnrollmentDto(
     Guid PlanningElementId,
     string Name,

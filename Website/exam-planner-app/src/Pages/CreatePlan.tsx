@@ -3,6 +3,7 @@ import type { CSSProperties, FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import viaLogo from "./Assets/via-logo-small.png";
 import Dropdown from "../api/features/DropdownExam";
+import { useAuth } from "../api/features/auth/useAuth.ts";
 import "./Themes/CalendarPages.css";
 import "./Themes/PageSelect.css"
 import campusBackground from "./Assets/campus-background-transparent.png";
@@ -29,6 +30,7 @@ const COURSE_OPTIONS = PLACEHOLDER_COURSES.map(name => ({ value: name, label: na
 
 const CreatePlan = () => {
     const navigate = useNavigate();
+    const { signOut } = useAuth();
 
     const [monthPosition, setMonthPosition] = useState(0); // position inside EXAM_MONTHS
     const [year, setYear] = useState(START_YEAR);
@@ -85,6 +87,11 @@ const CreatePlan = () => {
         closePanel();
     };
 
+    const logOut = () => {
+        signOut();
+        navigate("/", { replace: true });
+    };
+
     const handleSubmit = (event: FormEvent) => {
         event.preventDefault();
         // Send this to backend when it's made
@@ -96,9 +103,10 @@ const CreatePlan = () => {
             <header className="calendar-topbar">
                 <img className="calendar-logo" src={viaLogo} alt="VIA University College" />
                 <nav className="page-nav">
-                    <button type="button" className="page-name" onClick={() => navigate("/Main")}>Pages overview &gt; </button>
+                    <button type="button" className="page-name" onClick={() => navigate("/Main")}>Main menu &gt; </button>
                     <button className="page-name-selected">Create calendar</button>
                 </nav>
+                <button type="button" className="page-logout" onClick={logOut}>Log out</button>
             </header>
 
             <div className="calendar-workspace">

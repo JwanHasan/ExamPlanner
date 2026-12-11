@@ -31,6 +31,9 @@ const MyCoursesPage = () => {
                 </span>
                 <div className="imported-data-topbar-right">
                     {user && <span className="imported-data-user">{user.name || user.email}</span>}
+                    <button type="button" className="imported-secondary-button" onClick={() => navigate("/my-exams")}>
+                        My exams
+                    </button>
                     <button type="button" className="imported-secondary-button" onClick={() => { signOut(); navigate("/"); }}>
                         Log out
                     </button>

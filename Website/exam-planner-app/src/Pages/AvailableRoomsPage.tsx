@@ -595,7 +595,7 @@ const AvailableRoomsPage = () => {
                                 )
                         }
                     >
-                        « Main page
+                        « Main menu
                     </button>
                 </footer>
             </main>

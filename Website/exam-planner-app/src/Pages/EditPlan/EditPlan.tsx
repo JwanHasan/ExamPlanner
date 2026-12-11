@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../api/features/auth/useAuth.ts";
-import { isAdmin } from "../../api/features/auth/roles.ts";
+import { homePathFor, isAdmin } from "../../api/features/auth/roles.ts";
 import { useExams } from "../../api/features/exams/useExams.ts";
 import { useRooms } from "../../api/features/rooms/useRooms.ts";
 import { useTeachers } from "../../api/features/teachers/useTeachers.ts";
@@ -122,17 +122,22 @@ const EditPlan = () => {
                         onCreatePlan={examPlan.createPlan}
                         onSave={saveExam}
                         onRemove={examPlan.removeExam}
+                        onSaveNote={examPlan.saveNote}
                     />
                 </div>
 
                 {/* Buttons */}
-                {admin && (
-                    <footer className="via-actions">
+                <footer className="via-actions">
+                    {admin ? (
                         <button type="button" className="via-button-secondary" onClick={() => navigate("/Main")}>
-                            « Main page
+                            « Main menu
                         </button>
-                    </footer>
-                )}
+                    ) : (
+                        <button type="button" className="via-button-secondary" onClick={() => navigate(homePathFor(user))}>
+                            « Courses
+                        </button>
+                    )}
+                </footer>
             </main>
         </div>
     );

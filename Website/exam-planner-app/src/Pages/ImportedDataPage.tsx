@@ -368,7 +368,7 @@ const ImportedDataPage = () => {
                                     )
                             }
                         >
-                            Back to main page
+                            Back to main menu
                         </button>
                     )}
 

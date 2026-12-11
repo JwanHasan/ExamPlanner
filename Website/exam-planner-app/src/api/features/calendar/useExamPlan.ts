@@ -3,6 +3,7 @@ import {addSession, createSchedule, deleteSession, getSchedule, getSchedules, is
 import type {ExamInput, PlannedExam, Schedule, ScheduleSummary} from "./calendarTypes";
 import {sortExams, toApiTime, toExam, toIsoDate, weekdaysOf} from "./calendarUtils";
 import {getErrorMessage} from "../../errorHandler.ts";
+import {deleteNote, saveNote as storeNote} from "../access/accessApi.ts";
 
 export const useExamPlan = (
     year: number,
@@ -231,6 +232,31 @@ export const useExamPlan = (
         return toExam(session);
     };
 
+    const saveNote = async (
+        exam: PlannedExam,
+        note: string
+    ) => {
+        if (!plan) {
+            return;
+        }
+
+        if (note) {
+            await storeNote(exam.planningElementId, note);
+        } else {
+            await deleteNote(exam.planningElementId);
+        }
+
+        changePlan(plan.id, current => ({
+            ...current,
+
+            sessions: current.sessions.map(
+                item => item.examId === exam.examId
+                    ? { ...item, note }
+                    : item
+            )
+        }));
+    };
+
     const removeExam = async (id: number) => {
         if (!plan) {
             return;
@@ -269,6 +295,7 @@ export const useExamPlan = (
 
         createPlan,
         saveExam,
+        saveNote,
         removeExam
     };
 };

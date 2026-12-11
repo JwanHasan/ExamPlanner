@@ -10,7 +10,7 @@ export const isAdmin = (user: AuthUser | null): boolean => user?.role?.toLowerCa
 export const homeFor = (role: string | undefined): string => {
     if (role === ADMIN) return "/Main";
     if (role === TEACHER) return "/imported-data";
-    if (role === STUDENT) return "/my-courses";
+    if (role === STUDENT) return "/my-exams";
     return "/";
 };
 
