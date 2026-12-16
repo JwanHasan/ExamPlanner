@@ -101,6 +101,7 @@ public class AccessTierTests(ApiFactory factory) : IClassFixture<ApiFactory>
         { "GET",    "/exams",                                          401, 200, 200, 403 },
         { "GET",    "/rooms/available",                               401, 200, 200, 403 },
         { "GET",    "/rooms",                                          401, 200, 200, 403 },
+        { "GET",    "/rooms/matching",                                401, 400, 400, 403 },
         { "GET",    "/schedules",                                      401, 200, 200, 403 },
         { "GET",    "/schedules/current",                             401, 404, 404, 403 },
         { "GET",    "/schedules/999999",                              401, 404, 404, 403 },

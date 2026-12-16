@@ -3,6 +3,7 @@ using DatabaseConnection.repo;
 using ExamPlannerServer.Auth;
 using ExamPlannerServer.Contracts;
 using ExamPlannerServer.Dto;
+using ExamPlannerServer.Service;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -252,19 +253,7 @@ public class RoomsController(
             );
         }
 
-        //The current importer strips these suffixes from the campus name.
-        var isVirtual =
-            element.IsVirtual ||
-
-            element.ActivityOffering.Contains(
-                "(online)",
-                StringComparison.OrdinalIgnoreCase
-            ) ||
-
-            element.ActivityOffering.Contains(
-                "(e-læring)",
-                StringComparison.OrdinalIgnoreCase
-            );
+        var isVirtual = VirtualExams.IsVirtual(element.IsVirtual, element.ActivityOffering);
 
         //Count distinct students imported through the Opslagsark.
         var registered = await db.Enrollment

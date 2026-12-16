@@ -227,7 +227,7 @@ const ExamForm = (props: ExamFormProps) => {
             );
         }
 
-        if (!roomKey) {
+        if (!roomKey && !matching.data.isVirtual) {
             return setProblem(
                 "Choose a room, or add a new one."
             );
@@ -237,44 +237,51 @@ const ExamForm = (props: ExamFormProps) => {
         setProblem(null);
 
         try {
-            //Rechecks the latest room list, bookings and capacity before saving.
-            const fresh = await getRoomMatching({
-                planningElementId: examKey,
-                date: examDate,
-                excludeSessionId: exam?.id
-            });
+            //An online exam can be saved without a room.
+            let roomId: number | null = null;
 
-            const candidate = matchRooms(
-                fresh,
-                examFormat
-            ).find(
-                item => String(item.room.id) === roomKey
-            );
+            if (roomKey) {
+                //Rechecks the latest room list, bookings and capacity before saving.
+                const fresh = await getRoomMatching({
+                    planningElementId: examKey,
+                    date: examDate,
+                    excludeSessionId: exam?.id
+                });
 
-            if (!candidate) {
-                matching.refresh();
-
-                throw new Error(
-                    "The selected room no longer exists. Choose another room."
+                const candidate = matchRooms(
+                    fresh,
+                    examFormat
+                ).find(
+                    item => String(item.room.id) === roomKey
                 );
-            }
 
-            //Booked, wrong campus or too small: the planner is told and decides.
-            const warnings = roomWarnings(
-                candidate,
-                fresh,
-                sameDayExams
-            );
+                if (!candidate) {
+                    matching.refresh();
 
-            if (
-                warnings.length > 0 &&
-                !window.confirm(
-                    `${warnings.join("\n\n")}\n\n` +
-                    "Save this room assignment anyway?"
-                )
-            ) {
-                matching.refresh();
-                return;
+                    throw new Error(
+                        "The selected room no longer exists. Choose another room."
+                    );
+                }
+
+                //Booked, wrong campus or too small: the planner is told and decides.
+                const warnings = roomWarnings(
+                    candidate,
+                    fresh,
+                    sameDayExams
+                );
+
+                if (
+                    warnings.length > 0 &&
+                    !window.confirm(
+                        `${warnings.join("\n\n")}\n\n` +
+                        "Save this room assignment anyway?"
+                    )
+                ) {
+                    matching.refresh();
+                    return;
+                }
+
+                roomId = candidate.room.id;
             }
 
             await onSave({
@@ -283,7 +290,7 @@ const ExamForm = (props: ExamFormProps) => {
                 date: examDate,
                 startTime,
                 endTime,
-                roomId: candidate.room.id,
+                roomId,
                 groupLabel: groupLabel.trim(),
                 teacherIds: chosenTeachers.map(teacher => teacher.id),
                 rowVersion: exam?.rowVersion
@@ -595,7 +602,7 @@ const ExamForm = (props: ExamFormProps) => {
                         busy ||
                         matching.loading ||
                         !matching.data ||
-                        !roomKey
+                        (!roomKey && !matching.data.isVirtual)
                     }
                 >
                     {

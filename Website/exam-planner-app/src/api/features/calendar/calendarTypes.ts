@@ -28,7 +28,7 @@ export interface ExamInput {
     date: string;
     startTime: string;
     endTime: string;
-    roomId: number;
+    roomId: number | null; // null: an online exam without a room
     groupLabel: string;
     teacherIds: number[];
     rowVersion?: string;
@@ -88,13 +88,14 @@ export interface SessionRequest {
     examDate: string;
     startTime: string;
     endTime: string;
-    roomId: number;
+    roomId: number | null;
     groupLabel: string;
     teacherIds: number[];
 }
 
 export interface UpdateSessionRequest
     extends Partial<SessionRequest> {
+    removeRoom?: boolean;
     rowVersion?: string;
 }
 
