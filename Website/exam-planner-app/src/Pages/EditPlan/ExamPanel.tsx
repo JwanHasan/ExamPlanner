@@ -6,6 +6,7 @@ import type { useExams } from "../../api/features/exams/useExams.ts";
 import type { useRooms } from "../../api/features/rooms/useRooms.ts";
 import type { useTeachers } from "../../api/features/teachers/useTeachers.ts";
 import type { Overlap } from "../../api/features/overlaps/overlapTypes.ts";
+import type { ExamPriority } from "../../api/features/priority/priorityTypes.ts";
 import ExamForm from "./ExamForm.tsx";
 import ExamNote from "./ExamNote.tsx";
 import OverlapList from "./OverlapList.tsx";
@@ -22,6 +23,7 @@ interface ExamPanelProps {
     selectedDate: string | null;
     isAdmin: boolean;
     examOptions: ReturnType<typeof useExams>;
+    priorities: ExamPriority[];
     rooms: ReturnType<typeof useRooms>;
     teachers: ReturnType<typeof useTeachers>;
     overlaps: Overlap[];
@@ -36,7 +38,7 @@ interface ExamPanelProps {
 const ExamPanel = (props: ExamPanelProps) => {
     const {
         year, month, monthName, plan, planLoading, planError, exams, selectedDate, isAdmin,
-        examOptions, rooms, teachers, overlaps, overlapError, onSelectDate, onCreatePlan, onSave, onRemove, onSaveNote
+        examOptions, priorities, rooms, teachers, overlaps, overlapError, onSelectDate, onCreatePlan, onSave, onRemove, onSaveNote
     } = props;
     const [editingId, setEditingId] = useState<number | null>(null);
     const [savedCount, setSavedCount] = useState(0);
@@ -184,6 +186,7 @@ const ExamPanel = (props: ExamPanelProps) => {
                     exam={editing}
                     plannedExams={exams}
                     examOptions={examOptions}
+                    priorities={priorities}
                     rooms={rooms}
                     teachers={teachers}
                     planId={plan.id}

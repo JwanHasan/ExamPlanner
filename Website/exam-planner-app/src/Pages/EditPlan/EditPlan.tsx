@@ -6,6 +6,7 @@ import { useExams } from "../../api/features/exams/useExams.ts";
 import { useRooms } from "../../api/features/rooms/useRooms.ts";
 import { useTeachers } from "../../api/features/teachers/useTeachers.ts";
 import { useOverlaps } from "../../api/features/overlaps/useOverlaps.ts";
+import { usePriorities } from "../../api/features/priority/usePriorities.ts";
 import { countByDate } from "../../api/features/overlaps/overlapUtils.ts";
 import { useExamPlan } from "../../api/features/calendar/useExamPlan";
 import { EXAM_MONTHS, stepExamMonth, upcomingExamMonth } from "../../api/features/calendar/calendarUtils";
@@ -13,6 +14,7 @@ import type { ExamInput } from "../../api/features/calendar/calendarTypes";
 import TopBar from "../Shared/TopBar.tsx";
 import CalendarGrid from "./CalendarGrid.tsx";
 import ExamPanel from "./ExamPanel.tsx";
+import PriorityPanel from "./PriorityPanel.tsx";
 import "../Themes/MitVia.css";
 import "../Themes/EditPlan.css";
 
@@ -36,6 +38,9 @@ const EditPlan = () => {
     const { overlaps, error: overlapError } = useOverlaps(
         admin && plan ? plan.id : null,
         examPlan.exams.map(exam => `${exam.id}:${exam.rowVersion}`).join());
+
+    // The PO's priority order. Only for planners, and fetched again whenever an exam changes (planned or not).
+    const priorities = usePriorities(admin, examPlan.exams.map(exam => `${exam.planningElementId}:${exam.rowVersion}`).join());
 
     const step = (by: number) => {
         const next = stepExamMonth(year, position, by);
@@ -65,6 +70,8 @@ const EditPlan = () => {
             </div>
 
             <main className="via-content">
+                {admin && <PriorityPanel priorities={priorities} />}
+
                 <div className="cal-layout">
                     {/* Calendar */}
                     <section className="cal-card" aria-label={`Calendar for ${monthName} ${year}`}>
@@ -114,6 +121,7 @@ const EditPlan = () => {
                         selectedDate={selectedDate}
                         isAdmin={admin}
                         examOptions={examOptions}
+                        priorities={priorities.items}
                         rooms={rooms}
                         teachers={teachers}
                         overlaps={overlaps}

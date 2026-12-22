@@ -205,6 +205,23 @@ On the exam calendar, planners see who is booked more than once on a day. A warn
 - Only bookings within the same exam plan are compared.
 - Shown before saving (in the form), and after saving (calendar day, month overview and day panel).
 
+## Priority order
+
+The PO plans exam dates in a fixed order: 1 written exams, 2 GBT BPR1, 3 IT/SW BPR2, 4 GBT SEP projects, 5 shared
+classes (samlæsninger), 6 IT/SW on small semesters, 7 classes with graduating students, 8 classes with many students,
+9 the rest. It is **a guide only**: nothing is blocked, and any exam can be planned at any time.
+
+- Planners see it on the exam calendar as a collapsible **Priority order** list of the exams not planned yet, a
+  `(priority n)` label in the exam picker, and a note in the form when exams with a higher priority at the same campus
+  are still unplanned.
+- Tiers 1-4 and 9 come from the import (exam form and course code). Tiers 5-8 cannot be read from the files, so the
+  planner sets them per exam under **Details** in the list. Until then the exam stays in tier 9 and the list says
+  the detail is not set. Nothing is guessed.
+- The ranking is `PriorityService`; `ExamPriorityService` gives it every planning element, also those that have no
+  exam yet. Saving the details makes the exam (`AssessmentEvent`) of the planning element.
+- An exam counts as written when the import marks it written or combined written/oral, a project is a SEP, the rest
+  (oral, practical, no exam form) is not written. A course code starting with SEP also counts as a SEP.
+
 ## Importing data
 
 Log in as a planner, open the import page and upload an Excel file from the university's system. Only `.xlsx` and
@@ -296,6 +313,8 @@ decides what to do from `code`. The full contract is in [`Docs/API_CONTRACT.md`]
 | `GET /teachers`, `POST /teachers` | Admin | List teachers; add one (`{ "name", "email" }`, no password) |
 | `GET /schedules/{id}/overlaps` | Admin | Who is booked more than once on a day |
 | `POST /schedules/{id}/overlaps/preview` | Admin | The same for a booking that is not saved yet |
+| `GET /exams/priority` | Admin | Every exam in the PO's priority order (tier 1 first), with the reason, student and clash counts, what is not confirmed, and whether it is planned |
+| `PUT /exams/{planningElementId}/priority-facts` | Admin | Saves the four details the import cannot know (shared class, IT/SW small semester, graduating students, many students; `null` = not confirmed). Makes the exam of the planning element if it does not exist yet |
 | `POST`, `PATCH /schedules/{id}/sessions` | Admin | Accept `teacherIds`. An online exam can be saved without `roomId`; `"removeRoom": true` on `PATCH` takes its room away |
 
 ## Database

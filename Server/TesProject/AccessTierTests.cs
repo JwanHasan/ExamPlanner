@@ -99,6 +99,8 @@ public class AccessTierTests(ApiFactory factory) : IClassFixture<ApiFactory>
         { "GET",    "/auth/me",                                         401, 200, 200, 200 },
         { "GET",    "/campuses",                                       401, 200, 200, 403 },
         { "GET",    "/exams",                                          401, 200, 200, 403 },
+        { "GET",    "/exams/priority",                                 401, 200, 403, 403 },
+        { "PUT",    "/exams/" + SomeElement + "/priority-facts",       401, 404, 403, 403 },
         { "GET",    "/rooms/available",                               401, 200, 200, 403 },
         { "GET",    "/rooms",                                          401, 200, 200, 403 },
         { "GET",    "/rooms/matching",                                401, 400, 400, 403 },

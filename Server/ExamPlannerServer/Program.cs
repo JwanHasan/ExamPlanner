@@ -81,6 +81,7 @@ builder.Services.AddScoped<ICampusRepo, CampusRepo>();
 builder.Services.AddScoped<IExamService, ExamService>();
 builder.Services.AddScoped<IScheduleService, ScheduleService>();
 builder.Services.AddScoped<OverlapService>();
+builder.Services.AddScoped<ExamPriorityService>();
 
 // Course and import services.
 

@@ -236,41 +236,10 @@ public class ScheduleService(AppDbContext db) : IScheduleService
 
     // A session belongs to the exam (AssessmentEvent) of a planning element. The import does not make exams,
     // so an element gets its exam the first time it is planned.
-    private async Task<int> ExamOfElementAsync(Guid planningElementId)
-    {
-        var element = await db.PlanningEducationElement.AsNoTracking()
-                          .Where(e => e.Id == planningElementId)
-                          .Select(e => new { ExamId = (int?)e.AssessmentEvent!.Id, e.Oral, e.Project })
-                          .FirstOrDefaultAsync()
-                      ?? throw new ApiException(StatusCodes.Status404NotFound, ErrorCodes.PlanningElementNotFound,
-                          $"Planning element {planningElementId} does not exist. Import the planning-element export first.");
-        if (element.ExamId is not null) return element.ExamId.Value;
-
-        var exam = new AssessmentEvent
-        {
-            PlanningElementId = planningElementId,
-            ExamType = element.Project ? ExamType.Sep : element.Oral ? ExamType.Oral : ExamType.Written,
-            Note = "",
-            RequiredExamDays = 1
-        };
-        db.AssessmentEvent.Add(exam);
-        try
-        {
-            await db.SaveChangesAsync();
-            return exam.Id;
-        }
-        catch (DbUpdateException)
-        {
-            // Someone else planned the same element at the same moment and made its exam first.
-            db.Entry(exam).State = EntityState.Detached;
-            var existing = await db.AssessmentEvent
-                .Where(a => a.PlanningElementId == planningElementId)
-                .Select(a => (int?)a.Id)
-                .FirstOrDefaultAsync();
-            if (existing is null) throw;
-            return existing.Value;
-        }
-    }
+    private async Task<int> ExamOfElementAsync(Guid planningElementId) =>
+        await ExamEvents.EnsureAsync(db, planningElementId)
+        ?? throw new ApiException(StatusCodes.Status404NotFound, ErrorCodes.PlanningElementNotFound,
+            $"Planning element {planningElementId} does not exist. Import the planning-element export first.");
 
     // Null means "not sent". Every id has to be a teacher that exists.
     private async Task<List<int>?> CheckTeachersAsync(List<int>? teacherIds)
