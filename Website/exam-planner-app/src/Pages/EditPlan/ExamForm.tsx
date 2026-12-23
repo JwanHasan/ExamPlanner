@@ -9,6 +9,8 @@ import type {useExams} from "../../api/features/exams/useExams.ts";
 import type {useRooms} from "../../api/features/rooms/useRooms.ts";
 import type {useTeachers} from "../../api/features/teachers/useTeachers.ts";
 import {useOverlapPreview} from "../../api/features/overlaps/useOverlaps.ts";
+import type {ExamPriority} from "../../api/features/priority/priorityTypes.ts";
+import {tierName, waitingBefore} from "../../api/features/priority/priorityUtils.ts";
 import {getRoomMatching} from "../../api/features/rooms/roomApi.ts";
 import {matchRooms, roomWarnings} from "../../api/features/rooms/roomMatching.ts";
 import {useRoomMatching} from "../../api/features/rooms/useRoomMatching.ts";
@@ -28,6 +30,7 @@ interface ExamFormProps {
     exam?: PlannedExam;
     plannedExams: PlannedExam[];
     examOptions: ReturnType<typeof useExams>;
+    priorities: ExamPriority[];
     rooms: ReturnType<typeof useRooms>;
     teachers: ReturnType<typeof useTeachers>;
     planId: number;
@@ -44,6 +47,7 @@ const ExamForm = (props: ExamFormProps) => {
         exam,
         plannedExams,
         examOptions,
+        priorities,
         rooms,
         teachers,
         planId,
@@ -118,6 +122,12 @@ const ExamForm = (props: ExamFormProps) => {
     const chosenExam = examOptions.exams.find(
         item => item.planningElementId === examKey
     );
+
+    //The PO's priority order. Only informs: it never stops a booking.
+    const priorityOf = new Map(priorities.map(item => [item.planningElementId, item]));
+    const chosenPriority = priorityOf.get(examKey);
+    const waiting = waitingBefore(chosenPriority, priorities)
+        .filter(item => item.planningElementId !== examKey);
 
     const examFormat =
         chosenExam?.examFormat ?? "";
@@ -368,6 +378,12 @@ const ExamForm = (props: ExamFormProps) => {
                                     {examLabel(item)}
 
                                     {
+                                        priorityOf.has(item.planningElementId)
+                                            ? ` (priority ${priorityOf.get(item.planningElementId)!.tier})`
+                                            : ""
+                                    }
+
+                                    {
                                         plannedIds.has(
                                             item.planningElementId
                                         )
@@ -400,6 +416,23 @@ const ExamForm = (props: ExamFormProps) => {
                             .filter(Boolean)
                             .join(" · ")
                     }
+                </p>
+            )}
+
+            {chosenPriority && (
+                <p className="cal-note cal-exam-facts">
+                    Priority {chosenPriority.tier}: {tierName(chosenPriority.tier)}
+                    {chosenPriority.planned ? " (already planned)" : ""}
+                </p>
+            )}
+
+            {chosenPriority && !chosenPriority.planned && waiting.length > 0 && (
+                <p className="cal-warning">
+                    {waiting.length} exam{waiting.length === 1 ? "" : "s"} with a higher priority at {chosenPriority.city}
+                    {waiting.length === 1 ? " is" : " are"} not planned yet
+                    ({waiting.slice(0, 3).map(item => item.nickname).join(", ")}
+                    {waiting.length > 3 ? ", …" : ""}).
+                    You can still plan this exam first.
                 </p>
             )}
 

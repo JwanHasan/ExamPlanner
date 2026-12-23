@@ -1,381 +1,140 @@
 import { useState } from "react";
 import { getErrorMessage } from "../../api/errorHandler.ts";
-import {examLabel, matchesSearch} from "../../api/features/exams/examUtils.ts";
-import type {Exam} from "../../api/features/exams/examTypes.ts";
-import {preparePriorities, savePriorityFacts} from "../../api/features/priorities/priorityApi.ts";
-import type {ExamPriority, PriorityFacts} from "../../api/features/priorities/priorityApi.ts";
+import { FACT_FIELDS, groupByTier, hasUnsetDetails, tierName } from "../../api/features/priority/priorityUtils.ts";
+import type { ExamPriority, PriorityFacts } from "../../api/features/priority/priorityTypes.ts";
+import type { usePriorities } from "../../api/features/priority/usePriorities.ts";
 
-const FIELDS: {
-    key: keyof PriorityFacts;
-    label: string;
-}[] = [
-    {
-        key: "coTaught",
-        label: "Shared / co-taught class"
-    },
-    {
-        key: "smallSemester",
-        label: "Small semester"
-    },
-    {
-        key: "graduatingStudents",
-        label: "Graduating students"
-    },
-    {
-        key: "largeClass",
-        label: "Large class"
-    }
-];
+const toValue = (fact: boolean | null) => (fact === null ? "" : fact ? "yes" : "no");
+const fromValue = (value: string) => (value === "" ? null : value === "yes");
 
-interface PriorityPanelProps {
-    scheduleId: number;
-    exams: Exam[];
-    loading: boolean;
-    error: string | null;
-    bookingVersion: string;
-}
+// The exams in the order the PO plans them. A guide only: nothing here stops the planner from planning
+// any exam at any time.
+const PriorityPanel = ({ priorities }: { priorities: ReturnType<typeof usePriorities> }) => {
+    const { items, loading, error, saveFacts } = priorities;
+    const [campus, setCampus] = useState("");
+    const [showPlanned, setShowPlanned] = useState(false);
+    const [openId, setOpenId] = useState<string | null>(null);
+    const [savingId, setSavingId] = useState<string | null>(null);
+    const [problem, setProblem] = useState<string | null>(null);
 
-const PriorityPanel = ({scheduleId, exams, loading, error, bookingVersion}: PriorityPanelProps) => {
-    const [search, setSearch] = useState("");
+    const campuses = [...new Set(items.map(item => item.city))].sort();
+    const inCampus = campus ? items.filter(item => item.city === campus) : items;
+    const waiting = inCampus.filter(item => !item.planned);
+    const groups = groupByTier(showPlanned ? inCampus : waiting);
 
-    const [selected, setSelected] =
-        useState<string[]>([]);
-
-    const [result, setResult] =
-        useState<ExamPriority[]>([]);
-
-    const [rankedVersion, setRankedVersion] =
-        useState<string | null>(null);
-
-    const [busy, setBusy] =
-        useState(false);
-
-    const [message, setMessage] =
-        useState<string | null>(null);
-
-    const [problem, setProblem] =
-        useState<string | null>(null);
-
-    const shown = exams.filter(
-        exam => matchesSearch(exam, search)
-    );
-
-    const selectedIds = selected.filter(
-        id => exams.some(
-            exam => exam.planningElementId === id
-        )
-    );
-
-    const rankedIds = new Set(
-        result.map(
-            row => row.priority.planningElementId
-        )
-    );
-
-    const stale =
-        rankedVersion !== bookingVersion ||
-        selectedIds.length !== rankedIds.size ||
-        selectedIds.some(id => !rankedIds.has(id));
-
-    const toggle = (
-        id: string,
-        checked: boolean
-    ) => {
-        setSelected(current =>
-            checked
-                ? [...new Set([...current, id])]
-                : current.filter(item => item !== id)
-        );
-    };
-
-    const rank = async () => {
-        setBusy(true);
+    const change = async (exam: ExamPriority, key: keyof PriorityFacts, value: string) => {
+        setSavingId(exam.planningElementId);
         setProblem(null);
-        setMessage(null);
-
         try {
-            setResult(
-                await preparePriorities(
-                    scheduleId,
-                    selectedIds
-                )
-            );
-
-            setRankedVersion(bookingVersion);
-        } catch (err) {
-            setProblem(getErrorMessage(err));
-            setRankedVersion(null);
-        } finally {
-            setBusy(false);
-        }
-    };
-
-    const save = async (
-        eventId: number,
-        facts: PriorityFacts
-    ) => {
-        setBusy(true);
-        setProblem(null);
-        setMessage(null);
-
-        try {
-            await savePriorityFacts(eventId, facts);
-
-            setMessage("Priority facts saved.");
-
-            //Invalidates the old ranking even if the next request fails.
-            setRankedVersion(null);
-
-            setResult(
-                await preparePriorities(
-                    scheduleId,
-                    selectedIds
-                )
-            );
-
-            setRankedVersion(bookingVersion);
+            await saveFacts(exam.planningElementId, { ...exam.facts, [key]: fromValue(value) });
         } catch (err) {
             setProblem(getErrorMessage(err));
         } finally {
-            setBusy(false);
+            setSavingId(null);
         }
     };
 
     return (
-        <details className="cal-card priority-panel">
+        <details className="cal-card cal-priority">
             <summary>
-                <strong>Exam priorities</strong>
-            </summary>
-            <p className="cal-note">
-                Select the exams to rank together for
-                this plan, including exams not yet booked.
-                Preparing the ranking creates missing
-                assessment events, but not bookings.
-            </p>
-            <label className="cal-field">
-                Search exams
-                <input
-                    type="search"
-                    value={search}
-                    onChange={
-                        event => setSearch(event.target.value)
-                    }
-                    placeholder="Class, course or campus"
-                    disabled={busy || loading}
-                />
-            </label>
-            {loading && (
-                <p>Loading exams…</p>
-            )}
-            {error && (
-                <p className="via-field-error" role="alert">
-                    {error}
-                </p>
-            )}
-            {!loading && !error && shown.length === 0 && (
-                <p>No matching exams.</p>
-            )}
-            <div className="priority-actions">
-                <button
-                    type="button"
-                    className="via-button-secondary via-button-small"
-                    disabled={busy || shown.length === 0}
-                    onClick={() =>
-                        setSelected(current => [
-                            ...new Set([
-                                ...current,
-                                ...shown.map(
-                                    exam => exam.planningElementId
-                                )
-                            ])
-                        ])
-                    }
-                >
-                    Select shown
-                </button>
-                <button
-                    type="button"
-                    className="via-button-secondary via-button-small"
-                    disabled={busy || selected.length === 0}
-                    onClick={() => setSelected([])}
-                >
-                    Clear selection
-                </button>
-                <span>
-                    {selectedIds.length} selected
+                <strong>Priority order</strong>
+                <span className="cal-priority-count">
+                    {loading ? "Loading…" : `${waiting.length} of ${inCampus.length} exams not planned yet`}
                 </span>
-            </div>
-            <div className="priority-candidates">
-                {shown.map(exam => (
-                    <label key={exam.planningElementId}>
-                        <input
-                            type="checkbox"
-                            checked={selected.includes(
-                                exam.planningElementId
-                            )}
-                            disabled={busy}
-                            onChange={event =>
-                                toggle(
-                                    exam.planningElementId,
-                                    event.target.checked
-                                )
-                            }
-                        />
-                        {examLabel(exam)} ({exam.city})
+            </summary>
+
+            <div className="cal-priority-body">
+                <p className="cal-note">
+                    The order the exam planners usually plan in. It is a guide only: you can plan any exam at any time.
+                </p>
+
+                <div className="cal-priority-controls">
+                    <label>
+                        Campus{" "}
+                        <select value={campus} onChange={event => setCampus(event.target.value)}>
+                            <option value="">All campuses</option>
+                            {campuses.map(name => <option key={name} value={name}>{name}</option>)}
+                        </select>
                     </label>
+                    <label>
+                        <input type="checkbox" checked={showPlanned} onChange={event => setShowPlanned(event.target.checked)} />
+                        {" "}Show planned exams too
+                    </label>
+                </div>
+
+                {error && <p className="via-field-error" role="alert">The priority order could not be loaded: {error}</p>}
+                {problem && <p className="via-field-error" role="alert">{problem}</p>}
+                {!loading && !error && groups.length === 0 && (
+                    <p className="cal-note">{inCampus.length === 0 ? "No exams yet. Import the planning elements first." : "Every exam is planned."}</p>
+                )}
+
+                {groups.map(group => (
+                    <section key={group.tier} className="cal-priority-group">
+                        <h3>
+                            <span className="cal-tier">{group.tier}</span> {tierName(group.tier)}
+                            <span className="cal-priority-count">{group.exams.length}</span>
+                        </h3>
+                        <ul>
+                            {group.exams.map(exam => {
+                                const open = openId === exam.planningElementId;
+                                const busy = savingId === exam.planningElementId;
+                                return (
+                                    <li key={exam.planningElementId} className={exam.planned ? "planned" : ""}>
+                                        <div className="cal-priority-line">
+                                            <span>
+                                                <strong>{exam.nickname}</strong> {exam.courseName}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                className="cal-link"
+                                                aria-expanded={open}
+                                                onClick={() => setOpenId(open ? null : exam.planningElementId)}
+                                            >
+                                                {open ? "Close" : "Details"}
+                                            </button>
+                                        </div>
+                                        <p className="cal-priority-meta">
+                                            {[
+                                                exam.city,
+                                                `${exam.studentCount} student${exam.studentCount === 1 ? "" : "s"}`,
+                                                exam.clashCount > 0
+                                                    ? `shares students or teachers with ${exam.clashCount} other exam${exam.clashCount === 1 ? "" : "s"}`
+                                                    : null,
+                                                exam.planned ? "planned" : null,
+                                                exam.tier === 9 && hasUnsetDetails(exam) ? "details not set" : null
+                                            ].filter(Boolean).join(" · ")}
+                                        </p>
+
+                                        {open && (
+                                            <fieldset className="cal-priority-facts" disabled={busy}>
+                                                <legend>Details that decide the order</legend>
+                                                {FACT_FIELDS.map(field => (
+                                                    <label key={field.key} className="cal-field">
+                                                        <span>{field.label}</span>
+                                                        <select
+                                                            value={toValue(exam.facts[field.key])}
+                                                            onChange={event => void change(exam, field.key, event.target.value)}
+                                                        >
+                                                            <option value="">Not set</option>
+                                                            <option value="yes">Yes</option>
+                                                            <option value="no">No</option>
+                                                        </select>
+                                                    </label>
+                                                ))}
+                                                {exam.notes.filter(note => !note.endsWith("not confirmed.")).map(note => (
+                                                    <p key={note} className="cal-priority-meta">{note}</p>
+                                                ))}
+                                            </fieldset>
+                                        )}
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </section>
                 ))}
             </div>
-            <button
-                type="button"
-                className="via-button"
-                onClick={() => void rank()}
-                disabled={
-                    busy ||
-                    loading ||
-                    !!error ||
-                    selectedIds.length === 0
-                }
-            >
-                {
-                    busy
-                        ? "Working…"
-                        : "Prepare and rank selected exams"
-                }
-            </button>
-            {message && (
-                <p role="status">{message}</p>
-            )}
-            {problem && (
-                <p className="via-field-error" role="alert">
-                    {problem}
-                </p>
-            )}
-            {result.length > 0 && stale && (
-                <p className="cal-note">
-                    Selection or bookings changed.
-                    Rank again to refresh the list.
-                </p>
-            )}
-            {!stale && result.length > 0 && (
-                <ol className="priority-results">
-                    {result.map(row => (
-                        <PriorityRow
-                            key={
-                                row.priority.eventId +
-                                JSON.stringify(row.facts)
-                            }
-                            row={row}
-                            busy={busy}
-                            onSave={save}
-                        />
-                    ))}
-                </ol>
-            )}
         </details>
     );
 };
 
-interface PriorityRowProps {
-    row: ExamPriority;
-    busy: boolean;
-
-    onSave: (
-        eventId: number,
-        facts: PriorityFacts
-    ) => Promise<void>;
-}
-
-const PriorityRow = ({row, busy, onSave}: PriorityRowProps) => {
-    const { priority } = row;
-
-    const [facts, setFacts] =
-        useState(row.facts);
-
-    const changed = FIELDS.some(
-        field =>
-            facts[field.key] !== row.facts[field.key]
-    );
-
-    return (
-        <li>
-            <details>
-                <summary>
-                    <strong>
-                        {priority.nickname}
-                    </strong>
-                    {" — "}Tier {priority.priorityTier}:{" "}
-                    {priority.reason}
-
-                    {" · "}{priority.clashCount} related exams
-                </summary>
-
-                <p>
-                    {priority.courseCode} —{" "}
-                    {priority.courseName}
-                    {" · "}
-                    {priority.studentCount} registered students
-                </p>
-
-                {priority.dataWarnings.length > 0 && (
-                    <ul>
-                        {priority.dataWarnings.map(warning => (
-                            <li key={warning}>
-                                {warning}
-                            </li>
-                        ))}
-                    </ul>
-                )}
-                <div className="priority-fields">
-                    {FIELDS.map(field => (
-                        <label
-                            className="cal-field"
-                            key={field.key}
-                        >
-                            {field.label}
-
-                            <select
-                                disabled={busy}
-                                value={
-                                    facts[field.key] === null
-                                        ? ""
-                                        : String(facts[field.key])
-                                }
-                                onChange={event => {
-                                    const value =
-                                        event.target.value;
-
-                                    setFacts(current => ({
-                                        ...current,
-
-                                        [field.key]:
-                                            value === ""
-                                                ? null
-                                                : value === "true"
-                                    }));
-                                }}
-                            >
-                                <option value="">Unknown</option>
-                                <option value="true">Yes</option>
-                                <option value="false">No</option>
-                            </select>
-                        </label>
-                    ))}
-                </div>
-                <button
-                    className="via-button-secondary"
-                    type="button"
-                    disabled={busy || !changed}
-                    onClick={() =>
-                        void onSave(
-                            priority.eventId,
-                            facts
-                        )
-                    }
-                >
-                    Save facts and re-rank
-                </button>
-            </details>
-        </li>
-    );
-};
 export default PriorityPanel;

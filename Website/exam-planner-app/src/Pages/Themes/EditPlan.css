@@ -704,3 +704,103 @@ button.cal-day:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Priority order ---------- */
+
+.cal-priority {
+  margin-bottom: 24px;
+}
+
+.cal-priority > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 14px 16px;
+  color: var(--via-heading);
+  cursor: pointer;
+}
+
+.cal-priority-count {
+  margin-left: 8px;
+  color: var(--via-muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.cal-priority-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 16px 16px;
+  border-top: 1px solid var(--via-line);
+}
+
+.cal-priority-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.cal-priority-group h3 {
+  margin: 8px 0 6px;
+  color: var(--via-heading);
+  font-size: 16px;
+}
+
+.cal-tier {
+  display: inline-block;
+  min-width: 22px;
+  padding: 0 6px;
+  border-radius: 2px;
+  background: var(--via-heading);
+  color: #fff;
+  font-size: 13px;
+  text-align: center;
+}
+
+.cal-priority-group ul {
+  max-height: 22em;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.cal-priority-group li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--via-line);
+  overflow-wrap: anywhere;
+}
+
+.cal-priority-group li.planned {
+  color: var(--via-muted);
+}
+
+.cal-priority-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cal-priority-meta {
+  margin: 2px 0 0;
+  color: var(--via-muted);
+  font-size: 13px;
+}
+
+.cal-priority-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px 16px;
+  margin: 8px 0 0;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--via-line);
+}
+
+.cal-priority-facts legend {
+  padding: 0 6px;
+  font-size: 14px;
+}
