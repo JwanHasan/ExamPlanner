@@ -565,6 +565,9 @@ namespace DatabaseConnection.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("ReviewedVersion")
+                        .HasColumnType("text");
+
                     b.HasKey("ScheduleId", "TeacherId");
 
                     b.HasIndex("TeacherId");
