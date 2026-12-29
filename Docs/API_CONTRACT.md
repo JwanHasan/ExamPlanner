@@ -1408,7 +1408,8 @@ This version-history API may be deferred if history storage is not part of the f
 
 ### `GET /api/v1/schedules/{scheduleId}/export?format=xlsx`
 
-Exports a schedule after anonymizing student names and VIA IDs.
+Exports a schedule in the layout of the planners' cross sheet ("Krydsark"), without anything that points to a person.
+`format` may be left out; `xlsx` is the only format.
 
 **Authentication required:** Yes  
 **Required role:** Admin
@@ -1418,15 +1419,21 @@ Exports a schedule after anonymizing student names and VIA IDs.
 ```http
 200 OK
 Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
-Content-Disposition: attachment; filename="exam-schedule-anonymized.xlsx"
+Content-Disposition: attachment; filename="Krydsark - Eksamensplan V25 (anonymiseret).xlsx"
 ```
 
-The response body is the generated file.
+The response body is the generated file: one row per exam, a column per exam day, and a column per re-exam day.
+
+- The sheet covers an exam season. January is exported together with the newest February plan, and June with the
+  newest August plan. Exporting either of the two gives the same sheet.
+- Exams whose period ends in the season but that have no date yet are listed as "Ikke planlagt".
+- A cell is left empty (and is coloured blue) when the system does not have the information.
 
 ### Errors
 
 | Status | Code | Meaning |
 |---|---|---|
+| `400` | `INVALID_REQUEST` | Unknown format, or the schedule has no exam days |
 | `404` | `SCHEDULE_NOT_FOUND` | No such schedule |
 | `409` | `ANONYMIZATION_FAILED` | File must not be downloaded if anonymization fails |
 | `500` | `EXPORT_FAILED` | Export generation failed |
@@ -1434,6 +1441,8 @@ The response body is the generated file.
 ### Privacy rule
 
 Student `name` and `viaId` must not be included in the exported external schedule.
+Students are only counted. Teachers are shown with their initials (or as `U01`, `U02`, ... when those are not known), and notes and group labels, which are
+free text, are not copied. The finished file is checked for known names, emails and student ids before it is returned.
 
 Anonymization must be performed by the backend before the file is returned. The frontend must not receive sensitive data and merely hide it visually.
 

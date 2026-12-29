@@ -22,7 +22,7 @@ export const MENU: MenuSection[] = [
             { title: "Create plan", description: "Start a new exam plan for an exam month.", path: "/CreatePlan", icon: CreatePlanIcon },
             { title: "Edit exam plan", description: "Add, move and remove exams in the calendar.", path: "/EditPlan", icon: EditPlanIcon },
             { title: "Scan plan", description: "Check the exam plan for conflicts.", icon: ScanIcon },
-            { title: "Export exam plan", description: "Download the exam plan to share it.", icon: ExportIcon }
+            { title: "Export exam plan", description: "Download the exam plan to share it.", path: "/export", icon: ExportIcon }
         ]
     },
     {

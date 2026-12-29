@@ -1,0 +1,36 @@
+.export-list {
+  margin: 16px 0 24px;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--via-line);
+  background: #ffffff;
+}
+
+.export-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 14px 16px;
+}
+
+.export-list li + li {
+  border-top: 1px solid var(--via-line);
+}
+
+.export-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.export-plan span {
+  color: var(--via-muted);
+}
+
+.export-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: #a4262c;
+}

@@ -52,6 +52,10 @@ public static class ErrorCodes
     public const string SessionChanged = "SESSION_CHANGED";
     public const string NotAnExamDay = "NOT_AN_EXAM_DAY";
 
+    // Export (section 20)
+    public const string AnonymizationFailed = "ANONYMIZATION_FAILED";
+    public const string ExportFailed = "EXPORT_FAILED";
+
     // Rooms and campuses (sections 31 and 32)
     public const string RoomNotFound = "ROOM_NOT_FOUND";
     public const string RoomExists = "ROOM_EXISTS";

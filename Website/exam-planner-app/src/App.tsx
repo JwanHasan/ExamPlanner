@@ -6,6 +6,7 @@ import Login from "./Pages/Login.tsx";
 import MainPage from "./Pages/Main/MainPage.tsx";
 import EditPlan from "./Pages/EditPlan/EditPlan.tsx";
 import CreatePlan from "./Pages/CreatePlan.tsx";
+import ExportPlanPage from "./Pages/ExportPlanPage.tsx";
 import ImportPage from "./Pages/Import/ImportPage.tsx";
 import ImportedDataPage from "./Pages/ImportedDataPage.tsx";
 import ExamNotesPage from "./Pages/ExamNotesPage.tsx";
@@ -24,6 +25,7 @@ function App() {
                     {/* Planners only */}
                     <Route path="/Main" element={<RequireAuth roles={[ADMIN]}><MainPage /></RequireAuth>}/>
                     <Route path="/CreatePlan" element={<RequireAuth roles={[ADMIN]}><CreatePlan /></RequireAuth>}/>
+                    <Route path="/export" element={<RequireAuth roles={[ADMIN]}><ExportPlanPage /></RequireAuth>}/>
                     <Route path="/import" element={<RequireAuth roles={[ADMIN]}><ImportPage /></RequireAuth>}/>
 
                     {/* Planners and teachers */}
