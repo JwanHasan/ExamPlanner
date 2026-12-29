@@ -3,6 +3,7 @@ using DatabaseConnection.model;
 using DatabaseConnection.repo;
 using ExamPlannerServer.Auth;
 using ExamPlannerServer.Contracts;
+using ExamPlannerServer.Export;
 using ExamPlannerServer.Import;
 using ExamPlannerServer.Planning;
 using ExamPlannerServer.Service;
@@ -82,6 +83,7 @@ builder.Services.AddScoped<IExamService, ExamService>();
 builder.Services.AddScoped<IScheduleService, ScheduleService>();
 builder.Services.AddScoped<OverlapService>();
 builder.Services.AddScoped<ExamPriorityService>();
+builder.Services.AddScoped<ScheduleExportService>();
 
 // Course and import services.
 

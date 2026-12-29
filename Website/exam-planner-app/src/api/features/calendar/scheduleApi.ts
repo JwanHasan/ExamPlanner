@@ -21,5 +21,32 @@ export const deleteSession = async (scheduleId: number, sessionId: number): Prom
     await api.delete(`/schedules/${scheduleId}/sessions/${sessionId}`);
 };
 
+/** The anonymized Excel file of a plan, with the file name the API gives it. */
+export const exportSchedule = async (scheduleId: number): Promise<{ blob: Blob; fileName: string }> => {
+    try {
+        const response = await api.get<Blob>(`/schedules/${scheduleId}/export`, {
+            params: { format: "xlsx" },
+            responseType: "blob"
+        });
+        const disposition = String(response.headers["content-disposition"] ?? "");
+
+        return {
+            blob: response.data,
+            fileName: /filename="([^"]+)"/.exec(disposition)?.[1] ?? "exam-schedule-anonymized.xlsx"
+        };
+    } catch (error) {
+        // An error also arrives as a file here. Read it, so its message can be shown like any other.
+        if (axios.isAxiosError(error) && error.response?.data instanceof Blob) {
+            const text = await error.response.data.text();
+            try {
+                error.response.data = JSON.parse(text);
+            } catch {
+                error.response.data = text;
+            }
+        }
+        throw error;
+    }
+};
+
 export const isSessionChanged = (error: unknown): boolean =>
     axios.isAxiosError(error) && (error.response?.data as { code?: unknown } | undefined)?.code === "SESSION_CHANGED";

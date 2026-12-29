@@ -19,12 +19,14 @@ import {
 } from "../../api/features/calendar/calendarUtils";
 import type { ExamInput } from "../../api/features/calendar/calendarTypes";
 import TopBar from "../Shared/TopBar.tsx";
+import ExportPlanButton from "../Shared/ExportPlanButton.tsx";
 import CalendarGrid from "./CalendarGrid.tsx";
 import ExamPanel from "./ExamPanel.tsx";
 import PriorityPanel from "./PriorityPanel.tsx";
 import { ScheduleReviews } from "./ScheduleReviews.tsx";
 import "../Themes/MitVia.css";
 import "../Themes/EditPlan.css";
+import "../Themes/ExportPlan.css";
 
 export default function EditPlan() {
     const navigate = useNavigate();
@@ -132,6 +134,13 @@ export default function EditPlan() {
                                                     ? "Approved"
                                                     : "Draft"}
                                             </span>
+                                            {admin && (
+                                                <ExportPlanButton
+                                                    key={plan.id}
+                                                    planId={plan.id}
+                                                    planName={plan.name}
+                                                />
+                                            )}
                                         </>
                                     ) : (
                                         <span className="cal-plan-empty">

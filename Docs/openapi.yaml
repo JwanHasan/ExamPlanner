@@ -954,7 +954,7 @@ paths:
               description: Suggested downloaded filename
               schema:
                 type: string
-                example: attachment; filename="exam-schedule-anonymized.xlsx"
+                example: attachment; filename="Krydsark - Eksamensplan V25 (anonymiseret).xlsx"
           content:
             application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
               schema:

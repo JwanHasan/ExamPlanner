@@ -222,6 +222,18 @@ classes (samlæsninger), 6 IT/SW on small semesters, 7 classes with graduating s
 - An exam counts as written when the import marks it written or combined written/oral, a project is a SEP, the rest
   (oral, practical, no exam form) is not written. A course code starting with SEP also counts as a SEP.
 
+## Exporting an exam plan
+
+**Export to Excel** on the exam calendar and on the **Export exam plan** page downloads the plan in the layout of the
+planners' cross sheet (Krydsark). January and February share one sheet, and so do June and August.
+
+- **Students cannot be recognised in it.** They are only counted. Teachers are shown with their initials, taken from
+  their VIA email (`krj@via.dk` is `KRJ`), or as `U01`, `U02`, ... when the email does not show them. A note
+  only shows as "Se note i ExamPlanner", because notes are free text and can mention anybody. The finished file is
+  checked for known names, emails and student ids; if one is found, there is no download.
+- **Blue cells** are things the system does not know, such as the responsible planner and the exam prerequisites.
+- The layout is made in `Export/KrydsarkWorkbook.cs`. Do not commit the original workbook: it contains staff names.
+
 ## Importing data
 
 Log in as a planner, open the import page and upload an Excel file from the university's system. Only `.xlsx` and
@@ -315,6 +327,7 @@ decides what to do from `code`. The full contract is in [`Docs/API_CONTRACT.md`]
 | `POST /schedules/{id}/overlaps/preview` | Admin | The same for a booking that is not saved yet |
 | `GET /exams/priority` | Admin | Every exam in the PO's priority order (tier 1 first), with the reason, student and clash counts, what is not confirmed, and whether it is planned |
 | `PUT /exams/{planningElementId}/priority-facts` | Admin | Saves the four details the import cannot know (shared class, IT/SW small semester, graduating students, many students; `null` = not confirmed). Makes the exam of the planning element if it does not exist yet |
+| `GET /schedules/{id}/export` | Admin | Download the plan as an anonymized Excel file in the layout of the Krydsark |
 | `POST`, `PATCH /schedules/{id}/sessions` | Admin | Accept `teacherIds`. An online exam can be saved without `roomId`; `"removeRoom": true` on `PATCH` takes its room away |
 
 ## Database
@@ -381,7 +394,7 @@ For the website: `npm run lint` and `npm run build` (in `Website/exam-planner-ap
 ## Status and known limitations
 
 - **Planned, not built:** schedule generation, conflict detection, rescheduling, student and examiner
-  assignment, re-exam eligibility, schedule approval and export (all described in the API contract).
+  assignment, re-exam eligibility and schedule approval (all described in the API contract).
 - **Import:** the planning-element export creates courses, classes, campuses and planning elements, and the
   Opslagsark creates students and enrollments. The exam records (assessment events) are not created yet, and
   neither file contains teacher data.
